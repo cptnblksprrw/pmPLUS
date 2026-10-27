@@ -1,0 +1,91 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const pdf = readFileSync('tests/fixtures/synthetic-intake.pdf');
+async function login(page: Page, name: string) {
+  await page.goto('/'); await page.getByLabel('Email',{exact:true}).fill(`${name}@example.test`);
+  await page.getByLabel('Password',{exact:true}).fill('Synthetic-only-2026!');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Job jackets',exact:true})).toBeVisible();
+}
+
+test('manual multi-portion intake, private PDF, attributed note and reopening as another staff member', async ({browser,page}) => {
+  await login(page,'editor');
+  await page.getByRole('button',{name:'+ New job jacket',exact:true}).click();
+  const title = `Synthetic browser ${Date.now()}`;
+  await page.getByLabel('Job name (required)',{exact:true}).fill(title);
+  await page.getByLabel('Customer name',{exact:true}).fill('Synthetic customer');
+  await page.getByLabel('External PO / reference',{exact:true}).fill('TEST-PO');
+  await page.getByLabel('Portion name (required)',{exact:true}).fill('Main floor');
+  await page.getByLabel('Flooring type',{exact:true}).fill('Vinyl');
+  await page.getByLabel('Product / identifier',{exact:true}).fill('SYNTH-VINYL');
+  await page.getByLabel('Required quantity',{exact:true}).fill('425.125');
+  await page.getByLabel('Unit (e.g. sq ft, box)',{exact:true}).fill('sq ft');
+  await page.getByRole('button',{name:'+ Add portion',exact:true}).click();
+  await page.getByLabel('Portion name (required)',{exact:true}).nth(1).fill('Bedroom');
+  await page.getByLabel('Flooring type',{exact:true}).nth(1).fill('Carpet');
+  await page.getByLabel('Original PDF',{exact:true}).setInputFiles({name:'synthetic-source.pdf',mimeType:'application/pdf',buffer:pdf});
+  await page.getByRole('button',{name:'Save job jacket',exact:true}).click();
+  await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Download PDF',exact:true})).toBeVisible();
+  await expect(page.getByText(/unknown fields to follow up/)).toBeVisible();
+  await page.getByLabel('New note',{exact:true}).fill('Synthetic source checked. Site is still unknown.');
+  await page.getByRole('button',{name:'Add note',exact:true}).click();
+  await expect(page.locator('.note')).toContainText('Synthetic editor');
+  const url = page.url(); const downloadUrl = await page.getByRole('link',{name:'Download PDF'}).getAttribute('href');
+  const downloaded = await page.request.get(downloadUrl!);
+  expect(downloaded.status()).toBe(200); expect(await downloaded.body()).toEqual(pdf);
+  expect(downloaded.headers()['cache-control']).toContain('no-store');
+  expect(downloaded.headers()['content-disposition']).toContain('attachment;');
+  const second = await browser.newContext({viewport:{width:390,height:844}});
+  const reviewer = await second.newPage(); await login(reviewer,'reviewer'); await reviewer.goto(url);
+  await expect(reviewer.getByRole('heading',{name:title,exact:true})).toBeVisible();
+  await expect(reviewer.locator('.portion')).toHaveCount(2);
+  await expect(reviewer.locator('.note')).toContainText('Synthetic editor');
+  expect((await reviewer.request.get(downloadUrl!)).status()).toBe(200);
+  await expect(reviewer.getByRole('button',{name:'Edit intake',exact:true})).toHaveCount(0);
+  await reviewer.screenshot({path:'test-results/phone-job.png',fullPage:true});
+  expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await second.close();
+  const noPdf = await browser.newContext(); const restricted = await noPdf.newPage(); await login(restricted,'noPdf'); await restricted.goto(url);
+  await expect(restricted.getByText('Attachment access is restricted for your account.')).toBeVisible();
+  expect((await restricted.request.get(downloadUrl!)).status()).toBe(403);
+  const forbiddenEdit = await restricted.request.post('/api/jobs',{data:{},headers:{Origin:'http://localhost:3100'}}); expect(forbiddenEdit.status()).toBe(403);
+  await noPdf.close();
+  const anonymous = await browser.newContext(); expect((await anonymous.request.get(downloadUrl!)).status()).toBe(401); await anonymous.close();
+  // Direct object transport also executes the bucket RLS, without the Next.js download route.
+  const directLogin = await page.request.post('http://127.0.0.1:54329/auth/v1/token',{data:{email:'editor@example.test',password:'Synthetic-only-2026!'}});
+  const editorToken = (await directLogin.json()).access_token;
+  const attachmentId = downloadUrl!.split('/').pop();
+  const meta = await page.request.get(`http://127.0.0.1:54329/rest/v1/attachments?id=eq.${attachmentId}`,{headers:{Authorization:`Bearer ${editorToken}`}});
+  const key = (await meta.json())[0].object_key;
+  const objectUrl = `http://127.0.0.1:54329/storage/v1/object/authenticated/job-pdfs/${key}`;
+  expect((await page.request.get(objectUrl)).status()).toBe(404);
+  const blockedLogin = await page.request.post('http://127.0.0.1:54329/auth/v1/token',{data:{email:'noPdf@example.test',password:'Synthetic-only-2026!'}});
+  const blockedToken = (await blockedLogin.json()).access_token;
+  expect((await page.request.get(objectUrl,{headers:{Authorization:`Bearer ${blockedToken}`}})).status()).toBe(404);
+  // Direct API edits still need capability; forged actor fields do not confer it.
+  const csrf = await page.request.post('/api/jobs',{data:{},headers:{Origin:'https://other.example'}}); expect(csrf.status()).toBe(403);
+  const invalidPdf = await page.request.post(`/api/jobs/${url.split('/').pop()}/attachments`,{data:Buffer.from('<html>not a PDF</html>'),headers:{Origin:'http://localhost:3100','Content-Type':'application/pdf','X-Filename':'fake.pdf'}});
+  expect(invalidPdf.status()).toBe(400);
+  await page.reload(); await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+  await page.screenshot({path:'test-results/desktop-job.png',fullPage:true});
+  await page.setViewportSize({width:800,height:1100}); await page.screenshot({path:'test-results/tablet-job.png',fullPage:true});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Two loaded versions: only the first may commit.
+  const jobId = url.split('/').pop(); const saved = await (await page.request.get(`/api/jobs/${jobId}`)).json();
+  const data = {...saved,title:`${title} revised`};
+  const first = await page.request.post('/api/jobs',{data:{id:jobId,version:saved.version,data},headers:{Origin:'http://localhost:3100'}});
+  expect(first.status()).toBe(200);
+  const stale = await page.request.post('/api/jobs',{data:{id:jobId,version:saved.version,data:saved},headers:{Origin:'http://localhost:3100'}});
+  expect(stale.status()).toBe(409);
+  await page.reload(); await page.getByRole('button',{name:'Edit intake',exact:true}).click();
+  await page.screenshot({path:'test-results/tablet-intake.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:'test-results/phone-intake.png',fullPage:true});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  page.once('dialog',d => d.accept()); await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  expect((await page.request.get(downloadUrl!)).status()).toBe(401);
+});

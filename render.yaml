@@ -1,0 +1,20 @@
+# Use the repository subdirectory as rootDir only if this checkout is nested in the hosting repository.
+# This blueprint does not provision anything by itself.
+services:
+  - type: web
+    name: pmplus
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start -- --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: APP_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

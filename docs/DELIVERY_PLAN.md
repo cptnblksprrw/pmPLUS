@@ -10,6 +10,8 @@ Choose a small, maintainable web stack and record the decision with operating co
 
 Implement authenticated shared persistence, PDF attachment, manual entry, portions, material requirements, and attributed notes. Exit: create a synthetic multi-flooring job, reopen it on another device/account, and see persisted details and the private PDF. Missing information stays visible. No AI extraction.
 
+Implementation and local synthetic checks are recorded in [MILESTONE_1.md](MILESTONE_1.md); hosted migration, named staff setup, and hosted multi-account/device review remain exit checks. Follow [SETUP.md](SETUP.md). Do not infer real-data readiness from the local checks.
+
 ## 2 — Follow materials and stock
 
 Implement manual order records, ETA source, movement/status history, discrepancy notes, basic product stock and reservation actions. Exit: receive a product once, reserve it to a job, sell available stock, and verify reserved stock is protected. Verify duplicate requests and competing updates. Demonstrate direct-to-site and supplier-pickup routes.

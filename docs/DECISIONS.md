@@ -17,8 +17,11 @@ Recorded from discovery on 2026-10-26.
 - Shared notes are the initial communication record. No automated messaging has been authorized as a feature.
 - Trial success is paper-independent coordination through installation starting. Printable work orders remain useful.
 - The business owner permits use of real business data for this project. This does not imply public repository storage of that data.
+- On 2026-10-26 the user approved [ADR 001](ARCHITECTURE_DECISION.md) for milestone 1 implementation: Next.js/TypeScript, Render deployment target, and Supabase PostgreSQL/Auth/private PDF Storage. This does not settle the final staff matrix, costs/hosting policies, retention, or recovery acceptance for real data.
 
 ## Proposed defaults — validate during design/trial
+
+Implementation baseline for synthetic milestone 1: explicit workspace-wide capabilities for editor/reviewer/restricted/disabled synthetic staff. All data writes use checked SQL RPCs; server requests use user-JWT RLS. This is a development permission baseline, not the final business role matrix. See [setup](SETUP.md) and [verification](MILESTONE_1.md).
 
 - Browser application with shared server persistence and named staff accounts.
 - Job portions, separate material facts, transaction-based stock changes, and immutable issued work-order revisions.
