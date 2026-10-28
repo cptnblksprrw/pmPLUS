@@ -2,7 +2,7 @@
 
 A shared workspace for a flooring business to carry approved sales quotes through materials, scheduling, and installation start.
 
-Status: milestones 1 and 1a are implemented and locally verified with synthetic data. The intake refinement adds separate optional PN and design associate, PJ/PO labels/search, and clearer portion/unknown guidance. The user confirmed migrations 002–004 and a successful hosted editor smoke test, including the corrected stale-edit check. Hosted second-account/restricted-account checks were explicitly skipped; actual-device and real-data operational gates remain. See the verification records below.
+Status: milestones 1 and 1a are implemented and locally verified with synthetic data. The intake refinement adds separate optional PN and design associate, PJ/PO labels/search, and clearer portion/unknown guidance. The user confirmed migrations 002–004 and successful hosted editor, reviewer and PDF-restricted-reader checks, including the corrected stale-edit check. The separate retained-job/app-restart case, actual-device checks and real-data operational gates remain. See the verification records below.
 
 ## Start here
 

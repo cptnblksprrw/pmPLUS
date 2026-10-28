@@ -1,6 +1,6 @@
 # Intake refinement plan
 
-Date: 2026-10-27. Status: **Implemented and locally verified; hosted editor checks passed as reported by the user.** Migrations 003/004 are operator-confirmed applied. Hosted second/restricted-account checks were skipped; actual-device and real-data operational gates remain. See [MILESTONE_1A.md](MILESTONE_1A.md) for results and rollout steps. Based on local visual/text review of the private intake and order-sheet examples and the user's subsequent clarifications. No source customer values are reproduced here.
+Date: 2026-10-27; verification status updated 2026-10-28. Status: **Implemented and locally verified; hosted editor, reviewer and PDF-restricted-reader checks passed as reported by the user.** Migrations 003/004 are operator-confirmed applied. The separate retained-job/app-restart case, actual-device and real-data operational gates remain. See [MILESTONE_1A.md](MILESTONE_1A.md) for results and rollout steps. Based on local visual/text review of the private intake and order-sheet examples and the user's subsequent clarifications. No source customer values are reproduced here.
 
 Keep the approved Next.js/Supabase architecture. Complete one small follow-up to milestone 1 before beginning the already planned materials, scheduling, or work-order milestones.
 

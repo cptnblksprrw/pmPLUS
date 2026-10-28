@@ -10,7 +10,7 @@ Run `npm run check:connection`. This is read-only and prints only statuses, not 
 
 ## Inspect and apply the migration
 
-For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004 applied to the configured project and the hosted editor smoke test passed; do not replay migrations there. Continue the outstanding second/restricted-account and actual-device checks. The instructions below document the upgrade and setup for other projects.
+For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004 applied to the configured project and the hosted editor, reviewer and PDF-restricted-reader checks passed; do not replay migrations there. Continue the separate retained-job/app-restart and actual-device checks. The instructions below document the upgrade and setup for other projects.
 
 1. [202610260001_job_jacket.sql](../supabase/migrations/202610260001_job_jacket.sql) adds staff capabilities, jobs, portions, material requirements, append-only notes, attachment metadata, and audit events; server-checked RPCs for changes; and a private `job-pdfs` bucket with read/insert policies.
 2. [202610260002_explicit_client_grants.sql](../supabase/migrations/202610260002_explicit_client_grants.sql) removes all default anonymous/authenticated table privileges (including TRUNCATE/TRIGGER/REFERENCES) and grants only the intended authenticated reads. This is necessary because managed-project default grants can be broad. It does not alter staff records or delete data. If 001 is already applied, run only 002 next.
@@ -65,6 +65,29 @@ values
 
 All initial staff capabilities apply to **all jobs in this single workspace**. They do not establish the final business permission matrix or allow rates/work orders. No staff-management UI is included. Provisioning and disabling are explicit administrator operations outside the browser app.
 
+## Enable the hosted reviewer and PDF-restricted reader
+
+Each verifier email must belong to a Supabase Auth user **and** an enabled row in `public.staff`. An Auth user alone cannot open pmPLUS. Use the configured synthetic project and two distinct email addresses you control; reuse any suitable existing accounts instead of creating duplicates.
+
+1. In Authentication → Users, create an email/password user for each test role, choosing each password privately. Ensure the email is confirmed (use the dashboard's auto-confirm option for administrator-created test accounts if available). These are application Auth users, not additional Supabase dashboard/team members. The current app does not provide an invitation/password-reset callback flow.
+2. Copy each new Auth user's UUID. In SQL Editor replace the two placeholders below with those UUIDs, then run the insert. Do not use the existing editor's UUID. If either staff row already exists, inspect its capabilities instead of repeating the insert; the plain insert deliberately does not overwrite existing staff permissions.
+
+```sql
+insert into public.staff
+  (id, display_name, active, job_read, job_edit,
+   attachment_read, attachment_upload, note_add)
+values
+  ('REVIEWER_AUTH_UUID'::uuid, 'SYNTHETIC reviewer',
+   true, true, false, true, false, true),
+  ('RESTRICTED_AUTH_UUID'::uuid, 'SYNTHETIC restricted reader',
+   true, true, false, false, false, true);
+```
+
+Both can read jobs and add attributed notes; neither can create/edit jobs or upload PDFs. Only the reviewer can download PDFs. These capabilities cover all jobs in this workspace, so this recipe is for the synthetic acceptance accounts, not the final production role matrix. The Auth user's email is used for login; the matching UUID connects that user to staff permissions. No email/password is stored in this SQL or a migration.
+
+3. With the app running, run `npm.cmd run "verify:hosted"` from the app repository. At the editor prompt use the existing editor account, then provide the reviewer and restricted-reader emails at their respective prompts. Enter passwords only in the hidden terminal prompts. On 2026-10-28 the user reported both sections passed, superseding the earlier skipped results. This recipe remains available for repeat checks; keep reporting skips if an account is unavailable.
+4. Separately retain a synthetic job URL, restart the app without resetting Supabase, and reopen the same URL as the reviewer in another browser/profile. Confirm persisted fields, notes and the authorized PDF. Verify the restricted account can open the job but is denied the same PDF URL. Record this retained-job/restart case and the remaining actual-device checks in MILESTONE_1A.md.
+
 ## Optional synthetic fixture provisioning
 
 For a dedicated synthetic project, `npm run seed:synthetic` provisions four fixture Auth identities, one multi-portion jacket, an attributed note, and a generated valid synthetic PDF. It requires `SYNTHETIC_SEED_CONFIRM=synthetic-project-only` and a temporary `SUPABASE_SERVICE_ROLE_KEY` in the ignored local environment. This admin key is used only by the explicit provisioning script; remove it afterward. The manual first-login steps above require no service key.
@@ -76,7 +99,7 @@ The script generates a random fixture password into ignored `.local/synthetic-lo
 - `npm run typecheck` — TypeScript.
 - `npm test` — real migration/RPC/RLS behavior in file-backed PostgreSQL via PGlite, restart persistence, second-user reads, notes, stale updates, rejected writes, attachment policies, disabling, recovery states, and input/file checks.
 - `npm run build` — production application build.
-- `npm run verify:hosted` — interactive smoke test against your running app and configured hosted provider after 003. Enter passwords privately at the hidden terminal prompts; they are never saved or printed. Creates a retained synthetic jacket/PDF/note, checks exact decimals, PJ/PO and PN/salesperson persistence, summary fields, older-payload preservation, explicit clearing, and download bytes, then optionally checks a second reviewer and a PDF-restricted reader. Skipped accounts are explicitly reported; use only synthetic records. No admin key is needed.
+- `npm run verify:hosted` — interactive smoke test against your running app and configured hosted provider after 001–004. Enter passwords privately at the hidden terminal prompts; they are never saved or printed. Creates a retained synthetic jacket/PDF/note, checks exact decimals, PJ/PO and PN/salesperson persistence, summary fields, older-payload preservation, explicit clearing, and download bytes, then optionally checks a second reviewer and a PDF-restricted reader. Skipped accounts are explicitly reported; use only synthetic records. No admin key is needed.
 - `npm run test:browser` — built Next.js app plus a loopback-only synthetic Supabase-protocol harness. Requires Chrome. Checks complete manual intake, two portions, attachment bytes/access, notes, reopening across accounts, and desktop/tablet/phone layouts. Screenshots/traces go into ignored `test-results/`.
 
 The browser harness uses the real SQL migration and RLS, but **emulates Supabase Auth, REST transport, and Storage transport**. It is test code, not a fallback or deployment option, and does not certify hosted Supabase behavior. The separate hosted smoke test in the login steps remains required. No browser localStorage is used for job persistence. The tests never read the hosted `.env.local` values; their local provider/origin overrides are explicit.
