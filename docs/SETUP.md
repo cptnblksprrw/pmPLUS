@@ -1,4 +1,4 @@
-# Milestone 1 setup and review
+# Milestone 1 / 1a setup and review
 
 Use synthetic jobs and PDFs only. This implementation stops at manual job jackets; it does not implement ordering, stock, scheduling, work orders, or AI.
 
@@ -10,12 +10,14 @@ Run `npm run check:connection`. This is read-only and prints only statuses, not 
 
 ## Inspect and apply the migration
 
-Apply these two migrations in filename order:
+For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004 applied to the configured project and the hosted editor smoke test passed; do not replay migrations there. Continue the outstanding second/restricted-account and actual-device checks. The instructions below document the upgrade and setup for other projects.
 
 1. [202610260001_job_jacket.sql](../supabase/migrations/202610260001_job_jacket.sql) adds staff capabilities, jobs, portions, material requirements, append-only notes, attachment metadata, and audit events; server-checked RPCs for changes; and a private `job-pdfs` bucket with read/insert policies.
 2. [202610260002_explicit_client_grants.sql](../supabase/migrations/202610260002_explicit_client_grants.sql) removes all default anonymous/authenticated table privileges (including TRUNCATE/TRIGGER/REFERENCES) and grants only the intended authenticated reads. This is necessary because managed-project default grants can be broad. It does not alter staff records or delete data. If 001 is already applied, run only 002 next.
+3. [202610270003_intake_references.sql](../supabase/migrations/202610270003_intake_references.sql) adds nullable PN and design-associate text columns and replaces `save_job` while preserving its authorization, transaction, version conflict, and audit behavior. Existing PJ/PO values and related records remain intact. Older payloads omit the new keys without erasing saved values; explicit null/blank clears them. No backfill is performed. Apply the entire file (including its transaction) before starting/deploying the milestone 1a app. If it errors, do not continue with the new app; inspect the error and any still-open SQL transaction first.
+4. [202610270004_explicit_job_conflict.sql](../supabase/migrations/202610270004_explicit_job_conflict.sql) retains that function's data/permission semantics but changes the deterministic stale-version exception from retryable SQLSTATE `40001` to `PT409`. This prevents PostgREST retries and returns an immediate conflict. Apply this whole file after 003; do not modify/replay the already applied 003. A corresponding CLI history repair, only after verifying an SQL-Editor-applied migration, is `supabase migration repair 202610270004 --status applied`.
 
-Neither migration has Salesforce calls, AI services, rates, inventory, calendar, or work-order tables. Neither creates an Auth account or enables a staff member.
+None of the migrations has Salesforce calls, AI services, rates, inventory, calendar, or work-order tables. None creates an Auth account or enables a staff member. Keep the existing staff login; this upgrade needs no new account or runtime credential.
 
 The migration expects Supabase's existing `auth` and `storage` schemas. Do not execute it against an unrelated PostgreSQL database. It creates named objects once and is intentionally not an overwrite/reset script. If any of these objects already exist, inspect the difference rather than dropping tables or rerunning part of the file. Back up an existing populated project first.
 
@@ -23,7 +25,26 @@ Preferred repeatable method, with the official [Supabase CLI](https://supabase.c
 
 For a fresh project without the CLI, open its SQL Editor and run each **entire migration file**, in order, as the project administrator. Read any error before proceeding. This route does not automatically register versions in CLI migration history. If you later adopt CLI migrations, link that same project and use `supabase migration repair 202610260001 --status applied` and `supabase migration repair 202610260002 --status applied` only after checking the entire schema/policies match; then inspect `supabase migration list`. Do not both apply through the editor and blindly push the same versions.
 
+For this existing project's SQL Editor upgrade, open 003, run the complete file once, and confirm success before launching the new app. If CLI migration history does not include SQL-Editor-applied versions, reconcile it against the actual schema before pushing. After verifying 003 fully matches the schema/function/ACL, its corresponding history repair is `supabase migration repair 202610270003 --status applied`. A repair records history; it does not execute the migration.
+
 After applying, rerun `npm run check:connection`. Expected: Auth 200, jobs endpoint exists and anonymous access is denied. In Storage verify `job-pdfs` is **private**, with a 20 MiB limit and PDF MIME type. Inspect the new public tables and enabled RLS in the dashboard. This check alone does not verify authenticated upload/download.
+
+The connection probe also requests the new intake columns without authentication. Code `42703` means they are not visible yet; apply 003 or inspect the schema/cache before using the updated app. An access-denied response alone does not establish successful RPC behavior. Follow [MILESTONE_1A.md](MILESTONE_1A.md) for authenticated save/reopen/search and clearing checks.
+
+### Hosted stale-edit failure and any existing retrying backend
+
+The first hosted verifier reached `FAIL stale edit rejected`. The function's old `40001` business exception matches a [documented Supabase/PostgREST retry issue](https://supabase.com/kb/troubleshooting/high-cpu-and-infinite-transaction-retries-when-using-custom-error-codes-in-rpc-functions). Migration 004 uses the documented `PT409` alternative. After applying 004, the user confirmed no repeating 40001 errors remained and supplied a successful hosted result through the stale-version/reference-unchanged check. The anonymous column probe alone cannot establish this fix; authenticated conflict verification is required for other projects too.
+
+Supabase notes that already-looping backends may survive the function change. If Postgres logs continue repeating `40001` for the test, identify that exact `process_id` in Logs Explorer. This read-only SQL helps match a candidate without displaying query bodies/customer values:
+
+```sql
+select pid, state, query_start, wait_event_type, wait_event
+from pg_stat_activity
+where usename = 'authenticator' and query ilike '%save_job%'
+order by query_start;
+```
+
+Only after matching a PID to the repeated stale-test `40001` log entries, an administrator can stop that confirmed backend with `select pg_terminate_backend(<confirmed_pid>);`. Do not terminate all authenticator sessions or paste logs/query bodies into chat. If no such loop exists, no termination is needed. The app's publishable key cannot inspect/terminate these backends; this is an operator step. Once 004 and any necessary targeted cleanup are complete, restart the matching app and rerun `npm.cmd run "verify:hosted"`.
 
 ## Create the first staff login
 
@@ -55,7 +76,7 @@ The script generates a random fixture password into ignored `.local/synthetic-lo
 - `npm run typecheck` — TypeScript.
 - `npm test` — real migration/RPC/RLS behavior in file-backed PostgreSQL via PGlite, restart persistence, second-user reads, notes, stale updates, rejected writes, attachment policies, disabling, recovery states, and input/file checks.
 - `npm run build` — production application build.
-- `npm run verify:hosted` — interactive smoke test against your running app and configured hosted provider. Enter passwords privately at the hidden terminal prompts; they are never saved or printed. Creates a retained synthetic jacket/PDF/note, checks exact decimal persistence and download bytes, then optionally checks a second reviewer and a PDF-restricted reader. Skipped accounts are explicitly reported; use only synthetic records. No admin key is needed.
+- `npm run verify:hosted` — interactive smoke test against your running app and configured hosted provider after 003. Enter passwords privately at the hidden terminal prompts; they are never saved or printed. Creates a retained synthetic jacket/PDF/note, checks exact decimals, PJ/PO and PN/salesperson persistence, summary fields, older-payload preservation, explicit clearing, and download bytes, then optionally checks a second reviewer and a PDF-restricted reader. Skipped accounts are explicitly reported; use only synthetic records. No admin key is needed.
 - `npm run test:browser` — built Next.js app plus a loopback-only synthetic Supabase-protocol harness. Requires Chrome. Checks complete manual intake, two portions, attachment bytes/access, notes, reopening across accounts, and desktop/tablet/phone layouts. Screenshots/traces go into ignored `test-results/`.
 
 The browser harness uses the real SQL migration and RLS, but **emulates Supabase Auth, REST transport, and Storage transport**. It is test code, not a fallback or deployment option, and does not certify hosted Supabase behavior. The separate hosted smoke test in the login steps remains required. No browser localStorage is used for job persistence. The tests never read the hosted `.env.local` values; their local provider/origin overrides are explicit.

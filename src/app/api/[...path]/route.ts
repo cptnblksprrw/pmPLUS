@@ -17,7 +17,7 @@ export async function GET(request: Request, context: Context) {
     const { db, staff } = await session();
     if (path.join('/') === 'session') return json(staff);
     if (path.join('/') === 'jobs') {
-      const { data, error } = await db.from('jobs').select('id,title,customer_name,po_reference,updated_at,version').order('updated_at', { ascending: false }).limit(100);
+      const { data, error } = await db.from('jobs').select('id,title,customer_name,po_reference,proposal_reference,updated_at,version').order('updated_at', { ascending: false }).limit(100);
       dbError(error); return json(data);
     }
     if (path.length === 2 && path[0] === 'jobs') {

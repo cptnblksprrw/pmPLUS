@@ -1,6 +1,6 @@
 # Decisions and open questions
 
-Recorded from discovery on 2026-10-26.
+Recorded from discovery on 2026-10-26, with document-review clarifications on 2026-10-27. See the [intake refinement plan](INTAKE_REFINEMENT_PLAN.md) and [milestone 1a verification](MILESTONE_1A.md) for the bounded implementation and remaining hosted checks.
 
 ## Confirmed
 
@@ -18,6 +18,12 @@ Recorded from discovery on 2026-10-26.
 - Trial success is paper-independent coordination through installation starting. Printable work orders remain useful.
 - The business owner permits use of real business data for this project. This does not imply public repository storage of that data.
 - On 2026-10-26 the user approved [ADR 001](ARCHITECTURE_DECISION.md) for milestone 1 implementation: Next.js/TypeScript, Render deployment target, and Supabase PostgreSQL/Auth/private PDF Storage. This does not settle the final staff matrix, costs/hosting policies, retention, or recovery acceptance for real data.
+- PJ is usually the same business reference as the PO used for ordering; these references normally begin with `03`. This is descriptive, not a strict format, uniqueness, or equivalence rule.
+- DA means design associate: the salesperson.
+- Portions should group different products or distinct work scopes. Rooms using the same product can share a portion; carpet and LVT work should be separate. Proposal section headings need not map one-to-one to portions.
+- Payment dates and terms are generally outside this project's scope.
+- The project owner intends to have both PJ and PN included on future intake PDFs. This is a handoff improvement, not confirmation that every existing PDF includes both.
+- On 2026-10-27 the user authorized milestone 1a from INTAKE_REFINEMENT_PLAN.md: optional PN and design associate, existing PJ/PO preservation, reference search, portion guidance, and intake/scheduling unknown grouping. Local checks passed; the user confirmed applying 003/004 and a successful hosted editor smoke test, including immediate stale-edit rejection without changing saved data. Hosted second/restricted-account checks were skipped and actual-device acceptance remains separate. This does not confirm PN semantics or authorize later milestones.
 
 ## Proposed defaults — validate during design/trial
 
@@ -29,12 +35,17 @@ Implementation baseline for synthetic milestone 1: explicit workspace-wide capab
 - Tentative/confirmed/started/cancelled schedule states.
 - ETA explicitly labeled estimated versus supplier-confirmed.
 - Staff-only application initially; print/share workflows before external portals.
+- Working assumption from the user's qualified explanation: PN is a proposal reference distinct from PJ/PO, and both originate in Salesforce. Keep them separate without assuming their relationship is verified or adding API access.
+- Milestone 1a implements separate nullable PN and design-associate text fields without enforcing the assumed PN/PJ relationship or inferring historical values. The SQL upgrade must be applied before using the new app with a hosted project.
+- Keep payment tracking and payment-derived order/install gates out of the refinement. QBO and Produced on Date remain unexplained source labels, not new fields or requirements.
 
 ## Open decisions
 
 | Question | Needed by | Suggested owner |
 | --- | --- | --- |
-| Representative PDF fields and missing-data rules | Intake implementation | Project owner + sales |
+| Confirm PN/PJ semantics against a future intake PDF containing both; review the proposed nullable fields and source-check procedure | Intake refinement acceptance; does not block synthetic work | Project owner + sales |
+| QBO, Produced on Date, Special Price, and operational use of approval/PST-exemption marks | Only if later proposed for inclusion; not a current blocker | Project owner + relevant staff |
+| Same-product portions needing different dates/crews: multiple events versus an explicit split | Milestone 3 scheduling design | Project owner + PM |
 | Standard rates, crew overrides, units, rounding and taxes if applicable | Work-order calculations | Owner + PM + bookkeeper |
 | Who records each event once trial entry is complete? | Trial start | Owner + PM + warehouse |
 | Who can view pay rates and edit inventory/schedules? | Authentication/access design | Owner |

@@ -7,7 +7,7 @@ export const ids = {
   noPdf: '33333333-3333-4333-8333-333333333333',
   disabled: '44444444-4444-4444-8444-444444444444',
 };
-export async function database(path?: string) {
+export async function database(path?: string, throughMigration?: string) {
   const db = new PGlite(path);
   const exists = await db.query("select to_regclass('public.jobs') as name");
   const fresh = !(exists.rows[0] as {name: string | null}).name;
@@ -32,7 +32,7 @@ export async function database(path?: string) {
   await db.exec('create schema if not exists test_support; create table if not exists test_support.migrations(name text primary key)');
   // Upgrade an older local harness without reapplying its existing base schema.
   if (!fresh) await db.query("insert into test_support.migrations values('202610260001_job_jacket.sql') on conflict do nothing");
-  for (const name of (await readdir('supabase/migrations')).filter(n => n.endsWith('.sql')).sort()) {
+  for (const name of (await readdir('supabase/migrations')).filter(n => n.endsWith('.sql') && (!throughMigration || n <= throughMigration)).sort()) {
     if ((await db.query('select name from test_support.migrations where name=$1',[name])).rows.length) continue;
     await db.exec(await readFile(`supabase/migrations/${name}`, 'utf8'));
     await db.query('insert into test_support.migrations values($1)',[name]);

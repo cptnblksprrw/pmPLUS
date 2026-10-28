@@ -2,7 +2,7 @@
 
 A shared workspace for a flooring business to carry approved sales quotes through materials, scheduling, and installation start.
 
-Status: the architecture was approved for milestone 1. The job-jacket app, Supabase migrations and synthetic verification are implemented. First hosted staff sign-in, job save/read and private PDF upload passed. Apply follow-up migration 002 and finish the hosted multi-account smoke test before accepting this as a trial deployment.
+Status: milestones 1 and 1a are implemented and locally verified with synthetic data. The intake refinement adds separate optional PN and design associate, PJ/PO labels/search, and clearer portion/unknown guidance. The user confirmed migrations 002–004 and a successful hosted editor smoke test, including the corrected stale-edit check. Hosted second-account/restricted-account checks were explicitly skipped; actual-device and real-data operational gates remain. See the verification records below.
 
 ## Start here
 
@@ -14,6 +14,8 @@ Status: the architecture was approved for milestone 1. The job-jacket app, Supab
 - [Approved architecture (ADR 001)](docs/ARCHITECTURE_DECISION.md)
 - [Application setup and first staff login](docs/SETUP.md)
 - [Milestone 1 verification record](docs/MILESTONE_1.md)
+- [Intake refinement plan](docs/INTAKE_REFINEMENT_PLAN.md)
+- [Milestone 1a verification and rollout](docs/MILESTONE_1A.md)
 - [Prompts for building agents](docs/AGENT_PROMPTS.md)
 
 The first trial follows 2–5 real jobs entered personally by the project owner from Salesforce PDFs. Success means installation begins without paper being necessary for coordination. Printed installer work orders remain supported.

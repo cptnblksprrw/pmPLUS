@@ -20,5 +20,11 @@ try {
   if (['PGRST205','42P01'].includes(code)) console.log('Milestone 1 migration: not visible/applied.');
   else if (rest.status === 401 || rest.status === 403) console.log('Milestone 1 jobs endpoint exists; anonymous access denied as expected.');
   else console.log('Migration/access state requires review; do not assume the project is ready.');
+  const intake = await fetch(new URL('/rest/v1/jobs?select=proposal_reference,design_associate&limit=0',parsed),{headers,signal:AbortSignal.timeout(15000)});
+  const intakeResult = await intake.json().catch(() => ({}));
+  const intakeCode = typeof intakeResult.code === 'string' && /^[A-Z0-9]{4,12}$/.test(intakeResult.code) ? intakeResult.code : 'none';
+  console.log(`Milestone 1a column probe: HTTP ${intake.status}, code ${intakeCode}.`);
+  if (intakeCode === '42703') console.log('Milestone 1a columns are not visible. Apply migration 003 before running the updated app.');
+  else console.log('Verify milestone 1a migration/RPC with an authenticated synthetic save; this anonymous probe does not establish readiness.');
   if (!auth.ok) process.exitCode = 1;
 } catch { console.log('Connection check failed (network/timeout). No connection details were logged.'); process.exitCode = 2; }

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Attachment, Jacket, Job, Staff } from '@/lib/model';
 import { jacketSchema, newJacket, newMaterial, newPortion, unknownFields } from '@/lib/model';
 
-type Summary = { id: string; title: string; customer_name: string | null; po_reference: string | null; updated_at: string };
+type Summary = { id: string; title: string; customer_name: string | null; po_reference: string | null; proposal_reference: string | null; updated_at: string };
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/${url}`, { cache: 'no-store', ...init });
   const result = await response.json();
@@ -13,7 +13,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 const post = <T,>(url: string, body: unknown) => api<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const when = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-function Field({ label, value, onChange, multiline = false, type = 'text', max = 5000 }: { label: string; value: string | null; onChange: (value: string) => void; multiline?: boolean; type?: string; max?: number }) {
+function Field({ label, value, onChange, multiline = false, type = 'text', max = 5000 }: { label: string; value?: string | null; onChange: (value: string) => void; multiline?: boolean; type?: string; max?: number }) {
   return <label className={multiline ? 'field wide' : 'field'}><span>{label}</span>{multiline
     ? <textarea value={value || ''} onChange={e => onChange(e.target.value)} placeholder="Unknown — leave blank" maxLength={max} rows={3} />
     : <input type={type} value={value || ''} onChange={e => onChange(e.target.value)} placeholder="Unknown — leave blank" maxLength={max} />}</label>;
@@ -67,7 +67,7 @@ export default function Workspace({ initialId }: { initialId?: string }) {
     return () => window.removeEventListener('beforeunload', protect);
   }, [draft]);
 
-  const missing = job ? unknownFields(job) : [];
+  const missing = job ? unknownFields(job) : { intake: [], scheduling: [] };
   const patch = (key: keyof Jacket, value: unknown) => setDraft(d => d ? { ...d, [key]: value } : d);
   const patchPortion = (i: number, key: string, value: unknown) => setDraft(d => d ? { ...d, portions: d.portions.map((p, n) => n === i ? { ...p, [key]: value } : p) } : d);
   async function upload(id: string, selected: File) {
@@ -92,9 +92,9 @@ export default function Workspace({ initialId }: { initialId?: string }) {
             <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="subtle">Need an invitation or password reset? Contact the project owner.</p></section> :
         <div className="workspace"><aside className="sidebar"><div className="section-heading"><h2>Job jackets</h2><span className="count">{jobs.length}</span></div>
           {staff.job_edit && <button className="primary full" disabled={busy || !!draft} onClick={() => { setDraft(newJacket()); setJob(null); setError(''); setMessage(''); }}>+ New job jacket</button>}
-          <label className="field search">Find a job<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name, customer or PO" /></label>
-          <div className="job-list">{jobs.filter(j => `${j.title} ${j.customer_name || ''} ${j.po_reference || ''}`.toLowerCase().includes(query.toLowerCase())).map(j =>
-            <button key={j.id} className={`job-link ${j.id === job?.id ? 'selected' : ''}`} disabled={busy || !!draft} onClick={() => void run(() => open(j.id))}><strong>{j.title}</strong><span>{j.customer_name || 'Customer unknown'}</span><small>{j.po_reference || 'PO unknown'}</small></button>)}
+          <label className="field search">Find a job<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name, customer, PJ/PO or PN" /></label>
+          <div className="job-list">{jobs.filter(j => `${j.title} ${j.customer_name || ''} ${j.po_reference || ''} ${j.proposal_reference || ''}`.toLowerCase().includes(query.toLowerCase())).map(j =>
+            <button key={j.id} className={`job-link ${j.id === job?.id ? 'selected' : ''}`} disabled={busy || !!draft} onClick={() => void run(() => open(j.id))}><strong>{j.title}</strong><span>{j.customer_name || 'Customer unknown'}</span><small>PJ/PO: {j.po_reference || 'Unknown'}</small><small>PN: {j.proposal_reference || 'Unknown'}</small></button>)}
             {!jobs.length && <p className="subtle">No jobs yet. Start with a synthetic PDF and manual entry.</p>}</div>
           <button className="quiet full" disabled={busy || !!draft} onClick={() => void run(async () => { await list(); if (job) await open(job.id); })}>Refresh shared records</button>
           <p className="subtle">Changes appear when you open or refresh a job. All trial records are synthetic.</p></aside>
@@ -114,17 +114,21 @@ export default function Workspace({ initialId }: { initialId?: string }) {
                 <Field label="Customer name" value={draft.customer_name} onChange={v => patch('customer_name', v)} max={300} />
                 <Field label="Contact details" value={draft.customer_contact} onChange={v => patch('customer_contact', v)} max={500} />
                 <Field label="Site address" value={draft.site_address} onChange={v => patch('site_address', v)} max={1000} />
-                <Field label="External PO / reference" value={draft.po_reference} onChange={v => patch('po_reference', v)} max={160} />
+                <Field label="PJ / PO reference" value={draft.po_reference} onChange={v => patch('po_reference', v)} max={160} />
+                <Field label="PN / proposal reference" value={draft.proposal_reference} onChange={v => patch('proposal_reference', v)} max={160} />
+                <Field label="Design associate / salesperson" value={draft.design_associate} onChange={v => patch('design_associate', v)} max={300} />
                 <Field label="Overall scope" value={draft.scope} onChange={v => patch('scope', v)} multiline />
               </div></fieldset>
+              <p className="subtle">Group each portion by product or distinct work. Rooms using the same product can share a portion; list the rooms, exclusions, and unresolved selections in its scope.</p>
               {draft.portions.map((p, i) => <fieldset className="panel" disabled={busy} key={p.id}><legend>Portion {i + 1}</legend>
                 <div className="form-grid"><Field label="Portion name (required)" value={p.name} onChange={v => patchPortion(i, 'name', v)} max={160} />
                   <Field label="Flooring type" value={p.flooring_type} onChange={v => patchPortion(i, 'flooring_type', v)} max={160} />
-                  <Field label="Proposed date" type="date" value={p.proposed_date} onChange={v => patchPortion(i, 'proposed_date', v)} />
                   <label className="check"><input type="checkbox" checked={p.supply_only} onChange={e => patchPortion(i, 'supply_only', e.target.checked)} />Supply only</label>
                   <Field label="Portion scope" value={p.scope} onChange={v => patchPortion(i, 'scope', v)} multiline />
                   <Field label="Dependencies / missing information" value={p.dependencies} onChange={v => patchPortion(i, 'dependencies', v)} multiline max={2000} />
-                </div><h3>Materials required</h3><p className="subtle">These are requirements. Quantities do not record stock, an order, or readiness.</p>
+                </div><h3>Proposed scheduling</h3><p className="subtle">Dates may remain unknown during intake and are unconfirmed.</p>
+                <div className="form-grid"><Field label="Proposed date" type="date" value={p.proposed_date} onChange={v => patchPortion(i, 'proposed_date', v)} /></div>
+                <h3>Materials required</h3><p className="subtle">Enter physical products and explicit units here. Keep labour, preparation instructions, and charges in scope or notes. Quantities do not record stock, an order, or readiness.</p>
                 {p.materials.map((m, n) => <div className="material-edit" key={m.id}><h4>Material {n + 1}</h4><div className="form-grid">
                   {(['product','supplier','variation','quantity','unit'] as const).map(key => <Field key={key} label={{ product: 'Product / identifier', supplier: 'Supplier', variation: 'Colour / variation', quantity: 'Required quantity', unit: 'Unit (e.g. sq ft, box)' }[key]} value={m[key]} max={key === 'quantity' ? 17 : key === 'unit' ? 80 : 300} onChange={v => patchPortion(i, 'materials', p.materials.map((x, idx) => idx === n ? { ...x, [key]: v } : x))} />)}
                 </div><button type="button" className="quiet danger" onClick={() => patchPortion(i, 'materials', p.materials.filter((_, idx) => idx !== n))}>Remove material {n + 1}</button></div>)}
@@ -137,8 +141,11 @@ export default function Workspace({ initialId }: { initialId?: string }) {
                 {job && <button type="button" className="quiet" disabled={busy} onClick={() => { if (window.confirm('Discard your unsaved entry and load the latest saved version?')) void run(() => open(job.id)); }}>Reload latest job</button>}</div>
             </form> : job ? <>
               <div className="jacket-heading"><div><p className="eyebrow">Job jacket · {job.id.slice(0,8)}</p><h1>{job.title}</h1><p>Saved {when(job.updated_at)} · Version {job.version}</p></div>{staff.job_edit && <button disabled={busy} onClick={() => setDraft(structuredClone(job))}>Edit intake</button>}</div>
-              <section className="panel"><h2>Customer & scope</h2><dl className="facts"><Fact label="Customer" value={job.customer_name} /><Fact label="Contact" value={job.customer_contact} /><Fact label="Site" value={job.site_address} /><Fact label="External PO / reference" value={job.po_reference} /><Fact label="Scope" value={job.scope} /></dl></section>
-              {missing.length > 0 && <details className="unknown-panel" open><summary>{missing.length} unknown fields to follow up</summary><ul>{missing.map(m => <li key={m}>{m}</li>)}</ul></details>}
+              <section className="panel"><h2>Customer & scope</h2><dl className="facts"><Fact label="Customer" value={job.customer_name} /><Fact label="Contact" value={job.customer_contact} /><Fact label="Site" value={job.site_address} /><Fact label="PJ / PO reference" value={job.po_reference} /><Fact label="PN / proposal reference" value={job.proposal_reference} /><Fact label="Design associate / salesperson" value={job.design_associate} /><Fact label="Scope" value={job.scope} /></dl></section>
+              {(missing.intake.length > 0 || missing.scheduling.length > 0) && <details className="unknown-panel" open><summary>Unknown information</summary>
+                <section aria-label="Intake follow-up"><h3>Intake details · {missing.intake.length} unknown</h3>{missing.intake.length ? <ul>{missing.intake.map(m => <li key={m}>{m}</li>)}</ul> : <p>No unknown intake fields.</p>}</section>
+                {missing.scheduling.length > 0 && <section aria-label="Proposed scheduling follow-up"><h3>Proposed scheduling</h3><p>Dates can stay unknown during intake.</p><ul>{missing.scheduling.map(m => <li key={m}>{m}</li>)}</ul></section>}
+              </details>}
               <section className="panel"><h2>Portions & material requirements</h2>{job.portions.map((p, i) => <article className="portion" key={p.id}><div className="section-heading"><h3><span className="portion-number">{i + 1}</span>{p.name}</h3><span className="badge">{p.supply_only ? 'Supply only' : 'Installation'}</span></div>
                 <dl className="facts"><Fact label="Flooring type" value={p.flooring_type} /><Fact label="Proposed date (unconfirmed)" value={p.proposed_date} /><Fact label="Scope" value={p.scope} /><Fact label="Dependencies" value={p.dependencies} /></dl>
                 {!p.materials.length && <p className="unknown">Materials unknown — none entered.</p>}
@@ -152,7 +159,7 @@ export default function Workspace({ initialId }: { initialId?: string }) {
                     {a.state === 'pending' && staff.attachment_upload && <button disabled={busy} onClick={() => void run(async () => { await post(`attachments/${a.id}/reconcile`, {}); await open(job.id); })}>Check upload</button>}</div>)}
                   {staff.attachment_upload && <form className="upload" onSubmit={e => { e.preventDefault(); void run(async () => { if (!file) throw new Error('Choose a PDF first.'); await upload(job.id, file); await open(job.id); setMessage('Private PDF attached.'); }); }}><label className="field">Add source PDF<input key={fileKey} type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] || null)} disabled={busy} /></label><button disabled={busy || !file}>Attach PDF</button><p className="subtle">PDF only, up to 20 MiB. Use synthetic documents.</p></form>}
                 </>}</section>
-              <section className="panel"><h2>Shared notes</h2><p className="subtle">Record checked information and conversation outcomes. Notes keep their author and time.</p>
+              <section className="panel"><h2>Shared notes</h2><p className="subtle">Record checked information and conversation outcomes. For a source check, identify the PDF filename/pages reviewed and any unresolved items. Notes keep their author and time.</p>
                 {!job.notes.length && <p>No notes yet.</p>}{job.notes.map(n => <article className="note" key={n.id}><p>{n.body}</p><small>{n.author_name} · {when(n.created_at)}</small></article>)}
                 {staff.note_add && <form onSubmit={e => { e.preventDefault(); void run(async () => { await post(`jobs/${job.id}/notes`, { body: note }); await open(job.id); setMessage('Note added.'); }); }}><label className="field">New note<textarea rows={3} value={note} maxLength={5000} onChange={e => setNote(e.target.value)} required /></label><button disabled={busy || !note.trim()}>Add note</button></form>}</section>
             </> : <section className="panel empty"><p className="eyebrow">One shared job jacket</p><h1>Keep the handoff together.</h1><p>Open a job to see its scope, portions, materials, original PDF, and staff notes.</p>{staff.job_edit && <button className="primary" onClick={() => { setDraft(newJacket()); setError(''); }}>Create the first job jacket</button>}</section>}

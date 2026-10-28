@@ -71,6 +71,12 @@ const server = createServer((req,res) => { void serial(async () => {
             job.portions = parts.rows; job.notes = (await db.query('select * from notes where job_id=$1 order by created_at',[job.id])).rows;
           }
         }
+        // Honor flat projections so API summary tests cannot pass with omitted fields.
+        const selected = url.searchParams.get('select');
+        if (selected && selected !== '*' && !selected.includes('(')) {
+          const fields = selected.split(',');
+          for (const row of found.rows) for (const key of Object.keys(row)) if (!fields.includes(key)) delete row[key];
+        }
         return found;
       });
       if (req.headers.accept?.includes('application/vnd.pgrst.object+json')) {
@@ -98,7 +104,9 @@ const server = createServer((req,res) => { void serial(async () => {
     send(res,404,{error:'Synthetic provider endpoint not found'});
   } catch (error) {
     const value = error as {code?:string,message?:string};
-    send(res,400,{code:value.code || 'TEST_ERROR',message:value.message || 'Test operation failed'});
+    // Fail fast instead of hiding a hosted retry loop behind the app's 40001 mapping.
+    if (value.code === '40001') return send(res,503,{code:'TEST_TRANSIENT_SQLSTATE',message:'Do not use a retryable SQLSTATE for a deterministic business conflict.'});
+    send(res,value.code === 'PT409' ? 409 : 400,{code:value.code || 'TEST_ERROR',message:value.message || 'Test operation failed'});
   }
 }); });
 server.listen(54329,'127.0.0.1',() => process.stdout.write('Synthetic test provider ready on 127.0.0.1:54329\n'));

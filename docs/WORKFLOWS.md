@@ -4,9 +4,15 @@ Confirmed requirements are identified in PROJECT_BRIEF.md. The following operati
 
 ## Intake and job structure
 
-Attach the original Salesforce PDF, enter the customer/site, PO reference, scope, product identity, quantity and unit, and proposed dates. Track unknown information explicitly instead of guessing it. The project owner checks trial entries. A PO reference is an external reference, not necessarily a unique application job identifier.
+Attach the original Salesforce PDF, enter the customer/site, PJ/PO reference, scope, product identity, quantity and unit, and proposed dates when known. Track unknown information explicitly instead of guessing it. The project owner checks trial entries. A PJ/PO reference is an external reference, not necessarily a unique application job identifier; retain it as text, including leading zeros.
 
-Split a job into portions when flooring types, dependencies, crews, or dates differ. Each portion can have material requirements and installation events. The job jacket provides the combined view. A supply-only job ends at fulfillment rather than requiring installer readiness.
+Group portions by product or distinct work scope, following the user's document-review clarification. Multiple rooms using the same product can share a portion, with rooms listed in its scope; different products can form different portions. Do not automatically copy proposal sections or split a portion merely because dates/crews change. Each portion can have material requirements and installation events; the exact treatment of multiple dates/crews within a portion remains a milestone-3 design decision. The job jacket provides the combined view. A supply-only job ends at fulfillment rather than requiring installer readiness.
+
+Milestone 1a records PN separately from PJ/PO and adds an optional design associate (salesperson), after migration 003 is applied. PN's distinct meaning and Salesforce origin remain a working assumption pending a future source example containing both references. Blank references or salesperson details remain visibly unknown and do not prevent a save. Do not infer PN from PJ/PO or require the salesperson to have an application account.
+
+During manual review, distinguish physical materials from installation labour, preparation, freight, and other charges. Enter materials with their stated quantity and unit; retain relevant labour/preparation instructions, exclusions, unresolved selections, and quantity bases in scope/notes until the work-order slice. Do not derive installer pay from customer pricing, automatically reconcile material and labour quantities, convert units, or apply a waste percentage. A printing date is not an installation date, and a cancellation signature field is not approval evidence.
+
+Manual source-check guidance: use an existing attributed note to identify the attachment/pages checked and unresolved discrepancies. The app records the note, not a formal approval. Milestone 1a groups unknown intake details separately from unknown proposed scheduling dates; both remain visible and saveable. Payment dates/terms are outside scope, and QBO/Produced on Date remain unresolved. See the [bounded refinement plan](INTAKE_REFINEMENT_PLAN.md) and [verification](MILESTONE_1A.md).
 
 ## Ordering and material movement
 
