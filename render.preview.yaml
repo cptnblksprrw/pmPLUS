@@ -1,0 +1,21 @@
+# Synthetic device review only. Import this file explicitly, not render.yaml.
+# This file does not provision a service by itself. Confirm Free in the service preview.
+# The application is at the root of this GitHub repository.
+services:
+  - type: web
+    name: pmplus-synthetic-preview
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start -- --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: APP_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -10,7 +10,7 @@ Run `npm run check:connection`. This is read-only and prints only statuses, not 
 
 ## Inspect and apply the migration
 
-For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004 applied to the configured project and the hosted editor, reviewer and PDF-restricted-reader checks passed; do not replay migrations there. Continue the separate retained-job/app-restart and actual-device checks. The instructions below document the upgrade and setup for other projects.
+For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004, hosted role checks, and retained-job availability after app restart; do not replay migrations there. Continue the actual-device checks. The instructions below document the upgrade and setup for other projects.
 
 1. [202610260001_job_jacket.sql](../supabase/migrations/202610260001_job_jacket.sql) adds staff capabilities, jobs, portions, material requirements, append-only notes, attachment metadata, and audit events; server-checked RPCs for changes; and a private `job-pdfs` bucket with read/insert policies.
 2. [202610260002_explicit_client_grants.sql](../supabase/migrations/202610260002_explicit_client_grants.sql) removes all default anonymous/authenticated table privileges (including TRUNCATE/TRIGGER/REFERENCES) and grants only the intended authenticated reads. This is necessary because managed-project default grants can be broad. It does not alter staff records or delete data. If 001 is already applied, run only 002 next.
@@ -86,7 +86,7 @@ values
 Both can read jobs and add attributed notes; neither can create/edit jobs or upload PDFs. Only the reviewer can download PDFs. These capabilities cover all jobs in this workspace, so this recipe is for the synthetic acceptance accounts, not the final production role matrix. The Auth user's email is used for login; the matching UUID connects that user to staff permissions. No email/password is stored in this SQL or a migration.
 
 3. With the app running, run `npm.cmd run "verify:hosted"` from the app repository. At the editor prompt use the existing editor account, then provide the reviewer and restricted-reader emails at their respective prompts. Enter passwords only in the hidden terminal prompts. On 2026-10-28 the user reported both sections passed, superseding the earlier skipped results. This recipe remains available for repeat checks; keep reporting skips if an account is unavailable.
-4. Separately retain a synthetic job URL, restart the app without resetting Supabase, and reopen the same URL as the reviewer in another browser/profile. Confirm persisted fields, notes and the authorized PDF. Verify the restricted account can open the job but is denied the same PDF URL. Record this retained-job/restart case and the remaining actual-device checks in MILESTONE_1A.md.
+4. For repeat persistence review, retain a synthetic job URL, restart the app without resetting Supabase, and reopen it as the reviewer. On 2026-10-28 the agent restarted the app and the user reported everything remained available, closing that case as operator-reported. Actual-device checks remain.
 
 ## Optional synthetic fixture provisioning
 
@@ -109,6 +109,8 @@ Browser tests use app port 3100 and provider port 54329 so a live review on port
 The CSP allows Next's eval-based debugger only in development, following [Next.js guidance](https://nextjs.org/docs/app/guides/content-security-policy). Production excludes eval; inline framework scripts/styles are allowed in this initial policy.
 
 ## Deployment and remaining operational work
+
+For the outstanding phone/tablet review, see [DEVICE_PREVIEW.md](DEVICE_PREVIEW.md) and the separate free `render.preview.yaml`. A service/HTTPS URL has not been provisioned yet. The original `render.yaml` below selects paid Starter; it is not the Free preview configuration.
 
 The [Render blueprint](../render.yaml) builds and starts the Node app; it provisions nothing until intentionally applied. Set the three runtime environment variables and exact HTTPS `APP_ORIGIN`; bind to Render's supplied port. If the hosting Git repository contains this checkout inside a `pmPLUS/` folder, set Render's root directory to that folder. Apply database migrations before the release, then run the hosted smoke test. No web-service disk is authoritative.
 

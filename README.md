@@ -2,7 +2,7 @@
 
 A shared workspace for a flooring business to carry approved sales quotes through materials, scheduling, and installation start.
 
-Status: milestones 1 and 1a are implemented and locally verified with synthetic data. The intake refinement adds separate optional PN and design associate, PJ/PO labels/search, and clearer portion/unknown guidance. The user confirmed migrations 002–004 and successful hosted editor, reviewer and PDF-restricted-reader checks, including the corrected stale-edit check. The separate retained-job/app-restart case, actual-device checks and real-data operational gates remain. See the verification records below.
+Status: milestones 1 and 1a are implemented and locally verified with synthetic data. The user confirmed migrations 002–004, successful hosted editor/reviewer/PDF-restricted-reader checks, and retained-job availability after restarting the app. Actual-device checks and real-data operational gates remain. An HTTPS synthetic preview configuration is prepared for the device review; it has not been deployed. See the verification records below.
 
 ## Start here
 
@@ -13,6 +13,7 @@ Status: milestones 1 and 1a are implemented and locally verified with synthetic 
 - [Decisions and open questions](docs/DECISIONS.md)
 - [Approved architecture (ADR 001)](docs/ARCHITECTURE_DECISION.md)
 - [Application setup and first staff login](docs/SETUP.md)
+- [HTTPS phone/tablet preview setup](docs/DEVICE_PREVIEW.md)
 - [Milestone 1 verification record](docs/MILESTONE_1.md)
 - [Intake refinement plan](docs/INTAKE_REFINEMENT_PLAN.md)
 - [Milestone 1a verification and rollout](docs/MILESTONE_1A.md)
