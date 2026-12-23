@@ -35,6 +35,7 @@ Procurement is the first prototype priority. Full installation scheduling/readin
 - [Intake refinement plan](docs/INTAKE_REFINEMENT_PLAN.md)
 - [Milestone 1a verification and rollout](docs/MILESTONE_1A.md)
 - [Prompts for building agents](docs/AGENT_PROMPTS.md)
+- [Continuous Codex execution queue and progress](docs/CODEX_EXECUTION.md) (opt-in; launch from an explicitly approved task batch)
 
 Application source, planning documents and synthetic fixtures belong in this repository. Customer PDFs, installer rates, credentials, supplier credentials and operational records stay out of source control and logs.
 
