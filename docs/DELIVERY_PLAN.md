@@ -1,50 +1,72 @@
-# Delivery plan
+# Delivery plan — procurement-first
 
-This is an initial proposed build sequence, not an instruction to implement the whole application in one pass.
+Updated 2026-12-23. This replaces the original post-intake milestone numbering; milestones 1/1a are preserved. Prioritize intake-to-procurement before full installation management. Stages below are separately reviewable, not authorization to implement all at once. Use synthetic data and test providers until external access and real-data safeguards are authorized.
 
-## 0 — Resolve foundations
+| Stage | Status | Deliverable |
+| --- | --- | --- |
+| 0 | Architecture approved for existing slice; recovery required after pause | Verify current connection and application, review business requirements and existing ADR. |
+| 1 | Implemented | Manual shared job jacket, private PDF, staff access and notes. |
+| 1a | Implemented; acceptance open | PN/DA, reference search, grouping/unknown guidance; close actual-device checks. |
+| 1b | Planned prerequisite | Stable portion/material identity and incremental engineering cleanup. |
+| 2 | Planned | Automatic reviewed PDF extraction. |
+| 3 | Planned | Verified product/SKU and supplier database. |
+| 4 | Planned | Customizable sundry review. |
+| 5 | Planned | Stock allocation and structured supplier orders. |
+| 6 | Planned | Order-readiness/date planning and procurement dashboard. |
+| 7 | Planned | Supplier playbooks, portal cart and email-draft preparation. |
+| 8 | Planned | Confirmation, ETA, movement and receiving. |
+| 9 | Planned | Installation scheduling and readiness. |
+| 10 | Planned | Work-order generation/revision. |
+| 11 | Planned | Controlled operational trial. |
 
-Choose a small, maintainable web stack and record the decision with operating cost, deployment, shared database, sign-in, file storage, backups/recovery, and portability. Define staff access. Obtain one redacted representative PDF and the rate sheet outside source control. Confirm units and work-order calculation examples. Exit: documented architecture and a runnable skeleton with a synthetic job, plus an agreed approach for real-data trial access.
+## 0, 1 and 1a — Re-establish baseline
 
-## 1 — Complete one job jacket
+Retain ADR 001's Next.js/TypeScript + Supabase PostgreSQL/Auth/private Storage and Render target. Current code implements 1/1a; do not rebuild it or replay migrations. Historical six SQL/validation checks, two browser flows, typecheck/build and hosted editor/reviewer/restricted-reader checks passed, including conflict handling. User also confirmed retained synthetic job availability after app restart. See MILESTONE_1.md and MILESTONE_1A.md. After the pause, verify connection, login and saved synthetic jacket and repeat tests as appropriate. Actual Samsung tablet and iPhone/Safari checks and session refresh/expiry remain. A free synthetic HTTPS preview is prepared in render.preview.yaml and DEVICE_PREVIEW.md, not deployed; no paid service without approval. Existing production safeguards remain open. Exit: record current baseline and remaining acceptance gaps; fix demonstrated defects only. Do not infer new tests passed.
 
-Implement authenticated shared persistence, PDF attachment, manual entry, portions, material requirements, and attributed notes. Exit: create a synthetic multi-flooring job, reopen it on another device/account, and see persisted details and the private PDF. Missing information stays visible. No AI extraction.
+## 1b — Protect identity before extending
 
-Implementation and local synthetic checks are recorded in [MILESTONE_1.md](MILESTONE_1.md); hosted migration, named staff setup, and hosted multi-account/device review remain exit checks. Follow [SETUP.md](SETUP.md). Do not infer real-data readiness from the local checks.
+Replace delete/reinsert portion/material save with identity-preserving changes; handle referenced removal explicitly. Preserve version conflict behavior, old payloads, RLS, audit and existing jobs. Use additive migration and synthetic upgrade regression. Split oversized components/routes incrementally as needed; add CI for typecheck/tests/build if feasible (recommended engineering hygiene, not new product scope). Exit: retained IDs, linked history preserved, authorized/stale edits tested; no operational feature added.
 
-## 1a — Refine intake from the document review
+## 2 — Automatic PDF intake and reviewed jacket
 
-Follow [INTAKE_REFINEMENT_PLAN.md](INTAKE_REFINEMENT_PLAN.md). Preserve existing PJ/PO references, add optional PN and design associate, clarify product/work-based portions and manual source checks, and distinguish intake unknowns from proposed scheduling information. Use an additive migration and synthetic data. Exit: an existing jacket survives the upgrade; a new jacket preserves leading-zero references, both optional fields, grouped rooms/materials, and visible unknowns across two authorized users; reference search and denied PDF access still work. Detailed tests and rollout order are in the plan.
+Keep manual PDF upload and manual entry fallback; design limited extraction contract, provider/privacy/cost and failure handling before connecting an AI service. Extract supported customer/job/portion/product/dates/quantity/unit fields into reviewable draft, source references and unknowns. Preserve originals, validate structured data, flag uncertain/duplicate/mixed labour/material rows and prevent retries from duplicating or overwriting reviewed data. Exit: representative synthetic/redacted approved fixtures including multiple flooring portions, missing SKU/date and ambiguous items yield corrected, persisted jacket; manual fallback works if extraction fails. No automatic order or file ingestion. Real PDFs remain out of Git.
 
-Authorized and implemented on 2026-10-27; local upgrade, persistence/access, browser and build checks passed. See [MILESTONE_1A.md](MILESTONE_1A.md). The user confirmed 003/004, hosted editor/reviewer/PDF-restricted-reader results, and retained-job availability after the app restart. Actual-device and real-data operational gates remain. [HTTPS preview configuration](DEVICE_PREVIEW.md) is prepared for device testing but not deployed. This does not settle PN semantics, unexplained paper labels, final staff access, or real-data readiness, or authorize later milestones.
+## 3 — Products and suppliers
 
-## 2 — Follow materials and stock
+Build reusable product catalogue, supplier profiles and verified supplier SKU mappings. Use existing verified mappings first; when absent, look up via approved source/AI-assisted lookup or staff entry, verify and save validated result with provenance. Do not trust unverified guesses. Bulk supplier catalogue imports deferred. Exit: identify existing SKU; review a missing SKU and reuse on another job; mismatch/variant/unit or unavailable lookup remains explicit and manual flow works. Supplier order method may be unknown initially.
 
-Implement manual order records, ETA source, movement/status history, discrepancy notes, basic product stock and reservation actions. Exit: receive a product once, reserve it to a job, sell available stock, and verify reserved stock is protected. Verify duplicate requests and competing updates. Demonstrate direct-to-site and supplier-pickup routes.
+## 4 — Sundries
 
-## 3 — Coordinate dates and readiness
+After jacket creation, evaluate configurable rules by product/category/method; examples underpad for applicable carpet, glue for applicable loose lay, patch/subfloor as optional suggestions. PM can accept, edit quantity/unit manually, dismiss with reason; preserve history, avoid duplicates and include accepted lines in required material. No assumed coverage, automated quantities or invented compatibility. Exit: synthetic job triggers expected suggestions, existing item prevents duplicate, accepted and dismissed decisions persist and reviewed quantity is orderable.
 
-Implement the shared calendar, crew assignment, tentative/confirmed dates, readiness checks, and explainable attention list. Exit: an installation in seven days with missing product/crew appears; an ETA after installation is flagged; resolving source facts updates the list; a date change does not claim anyone was contacted. Validate supply-only handling.
+## 5 — Stock allocation and structured internal orders
 
-## 4 — Generate and revise work orders
+Implement compatible product/unit stock, receipt/sale/correction and reservations. Reserve available material, order shortfall only (100 available of 150 required -> 50 shortage), allow explicit package/excess review. Separate orders by supplier and individual job PO (no cross-job pooling); store draft line snapshots and multiple orders per job where needed. Exit: atomic partial reservation, sale cannot consume reserved stock, concurrent allocation/duplicate requests safe, uncovered quantities correct and two different job POs stay separate. No external submission.
 
-Implement rate templates, crew overrides, quantity-based lines, extras, authorized approval/history, and print layout. Exit: create a draft, issue it, add approved prep/travel, and display original amount plus changes and current total. Verify a later rate-template edit leaves issued history unchanged. Check print output on realistic pages.
+## 6 — Order timing and readiness
 
-## 5 — Run the 2–5 job trial
+Use default target order preparation date 21 calendar days before proposed install; longer supplier/product lead-time policy and priority rules need discovery. Support manual preparation/override and unknown date, no bypass of readiness. Boss reports deposit, customer approval and final measurements occur before ordering; clarify owner and evidence, don't add payment subsystem. Proposed explicit staff clearance, visible due/overdue/missing data/pending review/ordered queue. Exit: target date derives from proposed install, date changes/retries don't create duplicate orders, unknown/supply-only date and manual early trigger work, no false readiness or automatic submission. Decide automatic preparation scheduling separately.
 
-The project owner enters each PDF and validates it. Agree with the owner and PM who records orders, receipts, schedule updates, and notes during the trial. Give them real job tasks to perform. Follow each job through installation starting. Record blockers and usability observations before broadening scope.
+## 7 — Teach and reuse ordering methods
 
-## Trial record per job
+Review the separate TinyFish POC before choosing integration contract. Store editable, versioned and reviewed supplier playbooks; allow staff to teach unknown methods (natural language/guided demonstration as feasible). Prepare portal cart or order-desk email draft from verified structured order and approved playbook. Hand off discrepancies and allow employee to review and manually checkout/send. Distinguish preparation, submitted and confirmation evidence; retain human/manual fallback. Never auto-submit/send, guess replacements, or blindly retry ambiguous outcomes. Assess secure credentials, access, external data handling, costs and failures before integrations. Exit: demonstrate synthetic/mock portal cart and email draft, new playbook reused for next order, mismatch/failure visible, duplicate attempt controlled and human handoff; no real purchase or email sent in testing.
 
-- Source information checked; missing fields listed.
-- Order and ETA entered, with estimated/confirmed distinction.
-- Actual receiving/movement updates recorded, with discrepancy notes if needed.
-- Crew/date/site/delivery conditions visible and unresolved items explained.
-- Current work order available; any extras have attributed history.
-- Installation start recorded; whether paper was required and why.
+## 8 — Confirmation and materials
 
-Primary pass criterion: installation starts on trial jobs without paper being necessary for coordination. Optional printed installer copies do not fail the trial. Record duplicate calls, missing updates, time needed to find material information, and staff feedback as learning measures; no numerical targets have been agreed.
+Record actual order/confirmation separately, supplier order number, ETA with provenance, backorders, receipt/movement and discrepancies. Support warehouse, supplier pickup and direct-to-site routes. Receipt increments stock exactly once; preserve shortage notes and unknowns, do not infer readiness. Manual confirmation operates first. Desired email confirmation ingestion requires mailbox choice, access, cadence, matching/deduplication, review and separate approved design. Exit: synthetic confirmation, ETA change, backorder and wrong/partial receipt tracked; duplicate receipt cannot inflate stock. Email automation is not required to demonstrate the first procurement prototype. If later implemented, test unmatched/duplicate and review before changing facts.
 
-## Validation focus
+**Procurement prototype exit (2–8):** one reviewed multi-portion PDF -> verified product including newly saved SKU -> reviewed sundries -> inventory partial allocation -> scheduled separate PO order -> reusable taught playbook -> prepared portal cart/email draft -> explicit manual submission evidence and manual confirmation/ETA/receiving. Test failure paths and manual fallback. Use synthetic data; no real checkout, automated sending or actual supplier mutations in test. Show useful dashboard and review on devices. Demo value is not real-data readiness.
 
-Use synthetic end-to-end cases before real records: multi-portion install, supply-only pickup, wrong product received, partial delivery note, late ETA, direct delivery, reserved inventory sale attempt, crew conflict, extra pay revision, and simultaneous stock edits. Exercise desktop, tablet, and phone layouts. Confirm persistent multiuser changes and attachment/rate permissions. A polished static demo alone is not trial-ready.
+## 9 — Coordinate dates and readiness
+
+Implement shared calendar, crew assignment, tentative/confirmed dates, readiness and explainable attention list. Preserve portion scheduling. Proposed seven-day attention window configurable; missing material/crew, late/unknown ETA, site and delivery/acclimation visible. Exit: warnings appear/clear from actual facts, cancelled/started events handled, date change doesn't claim notification, supply-only excludes installer checks.
+
+## 10 — Generate and revise work orders
+
+Implement rate templates, crew overrides, quantity-based lines, prep/travel/extras, authorized approval and immutable issued history, print layout. Obtain business rates/calculation examples; use labeled synthetic rates for demos only. Exit: draft, issue and approve extra; show original, changes and current approved total; changing rate template doesn't alter issued history; print and access verified.
+
+## 11 — Controlled operational trial
+
+A narrower procurement pilot may be approved before 9/10; do not infer permission from prototype success. Before real records/services, finalize permission matrix, credentials/provider privacy and costs, invitations/reset/sign-in, retention, controlled upload/scanning, deployment operators and encrypted independent database/PDF backups + recovery drill. Agree who records orders, receipts, schedule and notes. Original trial: project owner enters/checks 2–5 actual jobs and follows through installation starting, with staff able to coordinate without paper; printed installer copies permitted. Supply-only cases don't alone establish install success. Record source checked/missing, order/confirmation/ETA, actual receipt/discrepancies, crew/date/site/delivery, current WO/extra history, installation start and paper reliance. Record staff feedback and blockers; no numerical targets invented.
+
+See DECISIONS.md and BUSINESS_DISCOVERY.md for open questions. Do not let deferred details block isolated synthetic work; resolve correctness, permissions and external-provider risks before live use.

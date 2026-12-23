@@ -1,10 +1,12 @@
 # Milestone 1 / 1a setup and review
 
+> **Scope update (2026-12-23):** These instructions cover the implemented manual milestone 1/1a and existing synthetic preview only. Reviewed PDF extraction and supplier order preparation are planned in [DELIVERY_PLAN.md](DELIVERY_PLAN.md), not part of current runtime setup. No new provider keys, migrations or paid deployment are required to run the existing application.
+
 Use synthetic jobs and PDFs only. This implementation stops at manual job jackets; it does not implement ordering, stock, scheduling, work orders, or AI.
 
 ## Configure and inspect the connection
 
-From the repository directory, run `npm ci`. Copy `.env.example` to `.env.local` only if the file does not exist. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ORIGIN=http://localhost:3000`. The URL and publishable key are sufficient for the web application; an admin/service-role key must not be configured in the deployment. `.env.local` is ignored by Git.
+From the repository directory, run `npm ci`. Create ignored `.env.local` if it does not exist (no tracked `.env.example` is currently provided). Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ORIGIN=http://localhost:3000`. The URL and publishable key are sufficient for the web application; an admin/service-role key must not be configured in the deployment. `.env.local` is ignored by Git.
 
 Run `npm run check:connection`. This is read-only and prints only statuses, not the URL, key, or provider response bodies. A successful Auth connection does not establish that migrations or staff access are ready. On 2026-10-26 the supplied hosted project returned Auth HTTP 200; the jobs probe returned PGRST205 (table not visible/applied), and public signup was enabled. No hosted mutation was performed by that check.
 
@@ -57,7 +59,7 @@ insert into public.staff
   (id, display_name, active, job_read, job_edit,
    attachment_read, attachment_upload, note_add)
 values
-  ('903b5d56-3c33-446e-b42a-706b423a6c09'::uuid, 'Project owner', true, true, true, true, true, true);
+  ('AUTH_USER_UUID'::uuid, 'Project owner', true, true, true, true, true, true);
 ```
 
 4. Run `npm run dev`, open `http://localhost:3000`, and sign in with that Auth email/password. The server validates the Auth user and current staff record. A valid Auth account alone cannot open jobs.

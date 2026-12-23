@@ -1,5 +1,7 @@
 # Milestone 1a — intake refinement
 
+> **Scope update (2026-12-23):** Historical implementation/verification remains valid as recorded. The user’s latest October close-out records retained-job availability after app restart; actual-device and session refresh/expiry checks remain. The [current delivery plan](DELIVERY_PLAN.md) adds reviewed extraction and procurement after recovering baseline and protecting stable identity; no new implementation or tests are claimed by this documentation update.
+
 Implemented on 2026-10-27 following the user's authorization of [INTAKE_REFINEMENT_PLAN.md](INTAKE_REFINEMENT_PLAN.md); verification status updated 2026-10-28. **Local acceptance checks passed. Hosted role checks and retained-job availability after app restart are operator-confirmed. Actual-device review remains outstanding.** Migrations 003/004 are applied; milestones 2–5 have not been implemented.
 
 ## Result and changed files
@@ -83,6 +85,6 @@ To close the remaining acceptance items:
 
 1. Provision the reachable synthetic HTTPS preview described in DEVICE_PREVIEW.md, after connecting the intended Render account. The prepared configuration has not created a service and is not a live-data deployment.
 2. Run the intake/reopen/source-PDF workflow on the actual tablet and phone and record device/browser results. The current PC loopback URL cannot serve as their test URL.
-3. Update this checklist and delivery status with the device results, fixing only demonstrated defects. Hosted roles and retained-job/restart checks are complete as operator-reported. Do not proceed automatically to milestone 2.
+3. Update this checklist and delivery status with the device results, fixing only demonstrated defects. Hosted roles and retained-job/restart checks are complete as operator-reported. Do not proceed automatically to later milestones; next approved slice follows the current delivery plan.
 
 The broader production access, recovery/retention, auth onboarding and operational gates above remain separate. They must be resolved before live business data, but they do not justify expanding this intake refinement with unrelated features. Prompt [2b in AGENT_PROMPTS.md](AGENT_PROMPTS.md#2b-close-out-milestone-1a-acceptance) is the focused next-agent handoff.

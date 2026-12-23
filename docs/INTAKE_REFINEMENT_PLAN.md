@@ -1,5 +1,7 @@
 # Intake refinement plan
 
+> **Scope update (2026-12-23):** This is the historical, completed manual-intake refinement. Preserve its implementation and recorded verification; [DELIVERY_PLAN.md](DELIVERY_PLAN.md) now prioritizes reviewed extraction, products, sundries and procurement. The old milestone numbers below are mapped to the current plan.
+
 Date: 2026-10-27; verification status updated 2026-10-28. Status: **Implemented and locally verified; hosted role checks and retained-job availability after app restart passed as reported by the user.** Migrations 003/004 are operator-confirmed applied. Actual-device and real-data operational gates remain. See [MILESTONE_1A.md](MILESTONE_1A.md) and the prepared [HTTPS device preview](DEVICE_PREVIEW.md). Based on local visual/text review of the private intake and order-sheet examples and the user's subsequent clarifications. No source customer values are reproduced here.
 
 Keep the approved Next.js/Supabase architecture. Complete one small follow-up to milestone 1 before beginning the already planned materials, scheduling, or work-order milestones.
@@ -50,9 +52,9 @@ Rollout order: validate locally with synthetic records, apply the new additive m
 
 | Stage | What the documents inform | Remaining decision before that work |
 | --- | --- | --- |
-| Milestone 2: materials | Supplier order number/date, explicit product/unit/quantity, distinct receipt and staging facts, discrepancies and attributed history | Who records each event; units/conversions; any operational meaning of Type or Special Price. PJ/PO remains distinct from a supplier's order number. |
-| Milestone 3: scheduling/readiness | Installer, dates, customer/site communication, delivery/acclimation, separate confirmation facts | Same-product work on different dates/crews: multiple events or a deliberate portion split; event owners and actual readiness criteria. Do not infer notification from changing a date. |
-| Milestone 4: work orders | Labour/preparation scope, quantities/basis, extras, printable installer instructions | Actual installer rates, approvals, calculation examples, and permissions. Customer prices/costs/margins do not establish installer pay. |
+| Current milestones 5/8: materials (old 2) | Supplier order number/date, explicit product/unit/quantity, distinct receipt and staging facts, discrepancies and attributed history | Who records each event; units/conversions; any operational meaning of Type or Special Price. PJ/PO remains distinct from a supplier's order number. |
+| Current milestone 9: scheduling/readiness (old 3) | Installer, dates, customer/site communication, delivery/acclimation, separate confirmation facts | Same-product work on different dates/crews: multiple events or a deliberate portion split; event owners and actual readiness criteria. Do not infer notification from changing a date. |
+| Current milestone 10: work orders (old 4) | Labour/preparation scope, quantities/basis, extras, printable installer instructions | Actual installer rates, approvals, calculation examples, and permissions. Customer prices/costs/margins do not establish installer pay. |
 | Beyond the trial | Completion, final follow-up, billing, QBO, Produced on Date | No inclusion is proposed. Trial success remains coordination through installation starting. |
 
 Do not add payment amounts/dates/terms, payment-based clearance gates, financial reconciliation, or generic paper-checklist fields to the intake follow-up. Operational use of approval/PST-exemption marks, separate company/PM contacts, and special pricing is not confirmed; revisit only if staff identify a concrete in-scope task they support.

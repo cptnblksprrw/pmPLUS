@@ -1,6 +1,14 @@
 # Starter prompts for AI building agents
 
-Use these sequentially in an agent with access to this repository. Review each result before moving on. The repository documents provide the business context; do not paste real customer PDFs or rate sheets into public issues.
+Updated 2026-12-23. Use one agreed slice at a time with repository access. The current sequence is in DELIVERY_PLAN.md. Do not treat historical instructions as current scope limitations; AI-assisted extraction and supplier ordering preparation are now planned. No automated final checkout or email sending. Stop and review each result; do not implement later stages automatically.
+
+## Current first task — recover baseline and close 1a
+
+> Read AGENTS.md, README.md, DECISIONS.md, PROJECT_BRIEF.md, DELIVERY_PLAN.md, SETUP.md, DEVICE_PREVIEW.md and MILESTONE_1A.md; inspect current Git status/diff. The user resumed the existing Supabase project after a pause; confirm it is the intended project and check connection, sign-in and existing synthetic jacket, then rerun applicable local typecheck/tests/build. Use existing credentials privately and do not recreate accounts, replay migrations or reset data. October hosted role and retained-job/restart checks are already operator-reported passed; current actual-device and session refresh/expiry checks remain. Follow prompt 2b and the prepared synthetic HTTPS preview; no paid service or real data. Record present evidence and remaining gaps. Stop before new features.
+
+## Historical prompts 1, 2, 2a and current device close-out 2b
+
+Prompts 1/2/2a describe completed October milestones, including the original manual-only scope; don't repeat them. Prompt 2b remains relevant to the actual-device acceptance case, not a prohibition on the later revised plan. Historical references to old milestones 2–5 predate the December renumbering.
 
 ## 1. Review the foundation and propose architecture
 
@@ -40,22 +48,50 @@ Historical implementation prompt: milestone 1a is now implemented. Preserve the 
 >
 > Update the acceptance checklist with observed or explicitly operator-reported evidence, keeping local harness results distinct from hosted and actual-device results. If an account/device remains unavailable, report exactly what remains open. Fix only defects demonstrated by these checks. Do not add later milestones, AI, Salesforce/accounting integration, payment processes, or unexplained form fields. Keep production permissions, invitations/reset, retention and backup/recovery gates separate from this synthetic milestone. Finish with completed checks, remaining gaps, and the resulting milestone acceptance status.
 
-## 3. Track materials and inventory
+## 1b. Protect stable material/portion identity before dependencies
 
-> Read docs/WORKFLOWS.md and docs/DATA_MODEL.md. Implement milestone 2 only. Keep procurement, location, readiness, and warehouse availability distinct. Handle alternate delivery routes, reservations, explicit units, attributed stock transactions, duplicate requests, and concurrent changes. Partial movements remain prominent notes and must not imply full readiness. Verify that receiving cannot double-count stock and sales cannot consume reserved stock. Do not add warehouse bins or supplier integrations.
+> Read current WORKFLOWS.md, DATA_MODEL.md, DELIVERY_PLAN.md, migrations and tests. Inspect save_job in migration 004: editing deletes/recreates child rows, which will be unsafe once sundries, orders, reservations or schedules reference them. Propose then implement a bounded identity-preserving additive migration and matching app behavior, with explicit handling of removal of referenced records and scoped inserts/updates. Preserve existing jobs, PN/DA omitted-vs-null, version/PT409, RLS/grants and audit. Test populated upgrade, same IDs across edits, linked history, stale/restricted/competing writes. Do not alter applied migrations, reset hosted data, or build later features. Incremental module separation and CI typecheck/testing/build are recommended, not a rewrite. Report tests/gaps; stop.
 
-## 4. Build the PM's daily workspace
+## 2. Automatic reviewed PDF extraction
 
-> Implement milestone 3: a shared calendar and explainable daily attention list linked to job portions. Treat the seven-day warning window as a proposed configurable default. Include missing material, ETA conflicts, unknown or overdue ETAs, crew confirmation, site readiness, and delivery/acclimation. Allow tentative dates with warnings. Do not infer that changing a date means anyone was notified. Verify warnings appear and clear from source data, cancelled/started work is handled, and supply-only work does not require an installer.
+> Implement milestone 2 only after baseline/stable IDs. Read DECISIONS.md and WORKFLOWS.md. First propose a bounded extraction contract/provider design, including data minimization, private attachment access, provenance, structured validation, costs, credentials, retention, failures and manual fallback. Use mock/synthetic or approved redacted fixtures, never real documents in Git or unapproved external APIs. Staff manually upload Salesforce PDFs. Create reviewable candidate fields/lines with source page, unknowns and ambiguity; distinguish labour from physical material. Authorize and review corrections before persisting jacket; no guess, duplicate or silent overwrite. Preserve manual intake and existing PJ/PO/PN/DA behavior. Test missing fields, retry, failure, correction, multi-portion grouping and direct access. No ordering, automatic ingestion or Salesforce API. Use no live API until design/access accepted; stop at milestone 2.
 
-## 5. Generate work orders with traceable extras
+## 3. Product and supplier database
 
-> Implement milestone 4 using the provided rate sheet when available; otherwise use clearly marked synthetic rates. Support crew adjustments, prep/travel/extras, authorized approval, immutable issued versions, and print layout. Show original issued total, approved changes, and current approved total. Preserve historical values when templates change. Verify calculations and authorization with meaningful tests. Do not build accounting integration or claim to reconcile installer invoices.
+> Implement reusable product/supplier identity and verified supplier SKU mappings, using confirmed fields/units and provenance. Existing verified match first; present manual lookup/approved external candidates for missing SKUs; only verified matches eligible for automated preparation. Save verified results for reuse, retain or flag uncertain/stale/conflicting data. Bulk catalogue imports deferred. Design and authorize any runtime lookup provider separately; synthetic tests and manual entry first. Test missing SKU subsequently reused, mismatch/variant/unit and failure. Do not integrate ordering yet.
 
-## 6. Prepare a trial and assess readiness
+## 4. Sundry suggestions and review
 
-> Review the implemented system against docs/DELIVERY_PLAN.md. Run the synthetic cases and inspect desktop, tablet, phone, and print workflows. Identify any blocker to using 2–5 real jobs, including data persistence, permissions, recovery, and confusing handoffs. Produce a concise trial guide for the project owner, owner, PM, and warehouse, plus an honest pass/fail record. Do not declare the trial successful until real installation starts have been observed and paper reliance has been recorded.
+> Implement configurable versioned rules that evaluate reviewed product/portion type/method after jacket creation (e.g. applicable carpet underpad, loose lay adhesive, optional patch/subfloor). Do not invent compatibility or coverage. PM reviews suggestions, enters manual quantity/unit, accepts as a linked requirement or dismisses with reason. Preserve origin, prevent duplicate suggestions/requirements on rerun, respect prior decisions and handle source edits. Demonstrate synthetic examples. Quantity automation and automatic rule learning deferred; no inventory or order execution.
+
+## 5. Inventory allocation and supplier orders
+
+> Build milestone 5 only: verified product/unit stock, attributed atomic transactions and reservations; allocate partial availability and order only remaining uncovered quantities, review package excess without guessed conversions. Reject reserved sales; handle concurrent stock changes, retries and idempotent receipts. Create separate draft orders for each job PO and supplier, with stable line links, quantity/unit/SKU snapshots and explicit status; no cross-job merge or actual submission. Test 100/150 shortage, duplicate/competing allocation, separate POs and manual orders.
+
+## 6. Procurement date planning and dashboard
+
+> Use 21 calendar days before proposed install as default target order-preparation date, allow authorized manual early preparation and missing date/override. Ask about differing product/supplier lead times and clearance, do not invent precedence or automated payment gates. Boss reports deposit/customer approval/final measurements before ordering; confirm who verifies and capture approved readiness signal. Show due, overdue, missing product/sundry, pending review, prepared and ordered; date changes and retries never create duplicate orders or imply approval. No automatic submission, sending or full install calendar. Test synthetic dates and supply-only cases.
+
+## 7. Supplier teaching, playbooks and ordering preparation
+
+> Audit the separate TinyFish POC first; do not assume its contract or credentials. Propose versioned reusable supplier playbooks and teaching method (natural-language, guided demo as feasible). Store approved instructions, required fields/PO, verified portal/contact and playbook review attribution; never credentials. Draft/validate new or changed method before reuse. Implement a bounded, idempotent preparation interface for portal carts (TinyFish or agreed adapter) and email drafts. Use reviewed structured lines; return mismatches, ambiguity and failures; employee manually checks out/sends after review. Record prepared vs submitted separately. No guessing substitutions, unsafe retries, automatic checkout/send or real supplier mutations during synthetic tests. Validate mock portal/email paths, unknown supplier teaching/reuse, discrepancy handoff and manual fallback. Establish external data/credential safeguards, cost and authorization first. Stop before email confirmation monitoring.
+
+## 8. Confirmations and material tracking
+
+> Implement manual recording of submission evidence, supplier confirmations/order number, ETA with estimated/confirmed provenance, backorders, movements and receiving. Avoid conflating procurement, movement and readiness; alternate pickup/direct-to-site routes and prominent partial notes. Idempotent receipts update stock once; verify wrong material/shortage and reserved sales. Confirmation-email ingestion is desired separately; ask which mailbox, read access, cadence, matching, deduplication, review and privacy/retention before implementing. No sensing broad inbox or automatic sends without scope/permission. Demonstrate procurement end-to-end synthetically using manual confirmation first.
+
+## 9. Installation scheduling and readiness
+
+> Build shared calendar, portion events and crew assignments, tentative/confirmed/started/cancelled status and explainable daily attention. Seven-day configurable window proposed. Include material/ETA, crew/site and delivery/acclimation; no invented durations and no notification implied by date change. Ensure warnings clear from source facts, supply-only doesn't require installer, and cancel/start history preserved. No work-order rates yet.
+
+## 10. Work orders
+
+> Implement generator with agreed rate templates, crew overrides, quantities, prep/travel/extras, authorization and immutable issued revisions and print. Use genuine approved rates only in protected environment or labeled synthetic rates for test. Verify calculations/rounding, original and amended totals, approval/audit and historical rate snapshots; no accounting integration or invoice reconciliation.
+
+## 11. Prototype validation and operational trial
+
+> Review DELIVERY_PLAN.md. Demonstrate the procurement-first sequence through reviewed PDF, verified SKU, sundry, allocation, per-job PO, timing, playbook reuse, cart/draft handoff, manual submission evidence, confirmation/receipt; exercise failures and manual fallback. Distinguish synthetic mock vs hosted POC vs actual supplier activity. Validate desktop/tablet/phone. Before any real job, approve permissions, provider access/credentials/data handling, invitation/reset, retention, upload policy, deployment, independent database/PDF backups and restore. A narrower procurement pilot needs approval; broader 2–5 job trial still follows through installation start without requiring paper. Do not claim trial success without real evidence.
 
 ## Reusable instruction for each implementation session
 
-> Work on one agreed slice. Read existing code and repository instructions first. Make routine reversible implementation choices yourself. Ask only when an unresolved business rule materially affects the result; otherwise record a clearly labeled assumption. Do not add features beyond the trial scope. Finish the slice, verify the important behavior, and explain how a staff member can review it.
+> Work on one agreed slice; read current requirements and Git diff first, preserve other work, ask only when unresolved business details materially affect correctness/access. Record assumptions explicitly. Test business risks, migration/security and manual fallback. Report changed files, checks and gaps. Do not deploy paid services, submit real orders, send email, expose credentials/customer data, or change scope silently.

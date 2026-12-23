@@ -1,5 +1,7 @@
 # Milestone 1 — manual job jacket
 
+> **Scope update (2026-12-23):** Historical implementation/verification record. The later procurement-first plan includes reviewed AI extraction and supplier order preparation; neither is implemented in this milestone. See [DELIVERY_PLAN.md](DELIVERY_PLAN.md).
+
 Implemented 2026-10-26 under the approved architecture. Scope stops at intake, persisted job details/portions/material requirements, private source PDFs, and attributed notes. Orders, stock, reservations, calendar/readiness, work orders/rates, AI, and integrations remain unimplemented.
 
 Follow-up: the user subsequently confirmed applying permission migration 002. That is operator confirmation, not an independent hosted ACL inspection. [Milestone 1a](MILESTONE_1A.md) adds optional PN/design associate and updates intake guidance; it requires new migration 003. The original check record below describes milestone 1's earlier verification rather than replacing the newer record.
