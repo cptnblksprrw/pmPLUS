@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { supabase, configured } from '@/lib/server/supabase';
 import { boundedJson, checkOrigin, dbError, failure, HttpError, json, session } from '@/lib/server/http';
-import { MAX_PDF, safeFilename, validatePdf } from '@/lib/server/files';
+import { readUpload, safeFilename } from '@/lib/server/files';
 import { saveSchema, type Attachment } from '@/lib/model';
 
 export const runtime = 'nodejs';
@@ -98,21 +98,7 @@ export async function POST(request: Request, context: Context) {
       const id = uuid(path[1]);
       const { data: job } = await db.from('jobs').select('id').eq('id', id).single();
       if (!job) throw new HttpError(404, 'Job not found.');
-      const reader = request.body?.getReader();
-      if (!reader) throw new HttpError(400, 'Choose a PDF.');
-      const chunks: Uint8Array[] = []; let size = 0;
-      while (true) {
-        const { value, done } = await reader.read(); if (done) break;
-        size += value.length;
-        if (size > MAX_PDF) { await reader.cancel(); throw new HttpError(413, 'Choose a PDF up to 20 MiB.'); }
-        chunks.push(value);
-      }
-      const bytes = Buffer.concat(chunks);
-      let filename: string;
-      try { filename = decodeURIComponent(request.headers.get('x-filename') || 'source.pdf'); }
-      catch { throw new HttpError(400, 'Invalid filename.'); }
-      const hash = validatePdf(bytes, filename, request.headers.get('content-type') || '');
-      filename = safeFilename(filename);
+      const { bytes, filename, hash } = await readUpload(request);
       const begun = await db.rpc('begin_attachment', { p_job_id: id, p_filename: filename, p_size: bytes.length, p_sha256: hash });
       dbError(begun.error);
       const attachmentId = begun.data as string;
