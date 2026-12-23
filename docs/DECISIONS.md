@@ -73,6 +73,7 @@ Implementation baseline for synthetic milestone 1: explicit workspace-wide capab
 | Calendar dates vs times, multi-day work, timezone | Schedule implementation | PM |
 | Dependency detail needed for rip-out/insurance portions | Multi-portion workflow review | PM |
 | Which Salesforce PDF fields, layouts, source references, review and error cases? Extraction provider, cost, privacy/retention, credentials and allowed redacted examples? | Milestone 2 before provider integration/real data | Project owner + sales + owner |
+| Can one PDF legitimately create multiple jackets, and who may see or resume another staff member's unpublished draft? See the proposed [PDF intake design](PDF_INTAKE_DESIGN.md). | Review before PDF-02, with any broader duplicate or access behavior approved separately | Project owner + sales |
 | How to verify SKU, variant, unit/package and supplier-specific matches; who maintains corrections and what sources are allowed? | Milestone 3 | Project owner + sales/PM |
 | Which sundry rules are required vs optional, exceptions, compatibility and later coverage calculations? | Milestone 4 | PM + owner |
 | Partial stock/package quantities, returns and leftovers; who records reservations/receipts? | Milestones 5/8 | Warehouse + owner |
