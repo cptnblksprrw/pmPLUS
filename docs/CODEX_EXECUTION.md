@@ -31,7 +31,7 @@ Status: TODO (not started), IN PROGRESS, BLOCKED, DONE (specified local task evi
 
 | ID | Dependencies | Status | Deliverable and acceptance / gate |
 | --- | --- | --- | --- |
-| BASE-01 | — | TODO | Re-establish local synthetic baseline (stage 0/1/1a). Inspect current environment and migration state; run typecheck, tests, build and browser tests where available, record exact outcomes and remaining hosted/device checks. No rebuild of 1/1a. For ID work, typecheck/tests/build must succeed; unavailable browser tooling must be explicitly recorded and resolved before UI acceptance. |
+| BASE-01 | — | DONE | Re-establish local synthetic baseline (stage 0/1/1a). Inspect current environment and migration state; run typecheck, tests, build and browser tests where available, record exact outcomes and remaining hosted/device checks. No rebuild of 1/1a. For ID work, typecheck/tests/build must succeed; unavailable browser tooling must be explicitly recorded and resolved before UI acceptance. |
 | BASE-02 | BASE-01 | TODO | Check baseline regressions and document handoff (prompt 2b). Fix demonstrated local defects only; document operator/device checks separately. If no defects, record a no-change result. Actual-device and hosted acceptance are separate from this local task. |
 | ACCEPT-01 | BASE-01 | TODO | Hosted recovery and actual-device acceptance using prompt 2b / SETUP / DEVICE_PREVIEW. Requires operator availability, safe configured synthetic instance and approval for any service provisioning; not part of first batch. Record device/browser, sign-in, session refresh/expiry, save/reopen, PDF access and unknowns; historical pass is not current evidence. |
 | ID-01 | BASE-01, BASE-02 | TODO | Stage 1b design: inspect migration 004, model, RPC, UI and tests. Specify retained UUIDs, scoped inserts/updates, ordering, duplicate/cross-job IDs, removal of referenced rows and transactional conflict behavior; identify a safe additive migration and tests. Stop if a material unresolved removal/ownership decision arises. |
@@ -56,14 +56,17 @@ Use [BUSINESS_DISCOVERY.md](BUSINESS_DISCOVERY.md) for owner interview answers a
 
 Current checkpoint:
 - Last verified planning reference: main commit `64ad4c745a57ad53692a5d32f78048c7723a240c`.
-- First suggested task: BASE-01; no implementation run performed by this preparation.
+- Local synthetic baseline verified on `work` from `d62a420` with Node 24.22.3, npm 11.19.1, installed packages matching `package.json`, and checked-in migrations 001–004. Next task: BASE-02.
 - Pending operator work: ACCEPT-01; no free Render preview URL confirmed; hosted connection/retest and actual Samsung tablet/iPhone Safari/session checks remain open.
-- Proposed initial approved batch must be explicitly launched by the owner. No real system changes.
+- Owner-authorized Cloud batch: BASE-01, BASE-02, ID-01, ID-02 and PDF-01 (design only). No real system changes.
 
 After each task append/update a short handoff (do not store secrets or actual records):
 
 | Date / task ID | Status | Checks and results (or NOT RUN + reason) | Change/commit reference | Blocker or required approval | Next eligible ID |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-23 / planning | Prepared | Repo documentation, implementation and migration reviewed; no tests executed | This documentation change; prior baseline above | First batch launch and remaining operator checks | BASE-01 |
+| 2026-12-23 / BASE-01 | DONE | `npm run typecheck` passed, `npm test` 6 passed, `npm run build` passed. `npm run test:browser` could not launch because `/opt/google/chrome/chrome` is absent. Both original workflows passed with the installed Chromium 156.0.8078.79 via `npm run test:browser -- --config .local/playwright-cloud.config.mjs`. No lint script is defined. | BASE-01 commit on `work` | Chrome channel, fresh hosted sign-in/recheck, session refresh/expiry and actual devices NOT RUN. No local test used hosted credentials. | BASE-02 |
+
+The Cloud browser run imported the tracked Playwright configuration into an ignored `.local` wrapper and changed only browser selection and path resolution. To reproduce it where Chrome is unavailable, set `use.channel` to `undefined` and `use.launchOptions.executablePath` to the installed Chromium binary, resolve `testDir` and `outputDir` from the repository root, and set both web server working directories to that root. Keep the tracked configuration, tests, and loopback services intact.
 
 Treat task state and commit/diff as authoritative together. Since a commit cannot contain its own hash, record the task ID in the commit message; an optional later checkpoint may link the exact SHA. If the session stops mid-task, preserve its work and record what remains rather than marking it DONE. A fresh Codex session should resume with the latest branch and queue, never relying solely on chat history.
