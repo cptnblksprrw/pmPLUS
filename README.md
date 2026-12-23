@@ -6,7 +6,7 @@ A shared workspace for a flooring business, carrying Salesforce sales handoffs t
 
 Milestones 1 and 1a (manual job jacket and intake refinement) are implemented and were locally verified with synthetic data in October. The user confirmed migrations 001–004 and successful hosted editor, reviewer and PDF-restricted-reader checks, including the corrected stale-edit check. The user also confirmed retained-job availability after app restart. Actual-device checks, current connection/retest after the pause and real-data operational gates remain. A separate free Render HTTPS synthetic preview is configured but not deployed; no service or URL has been confirmed. The December planning update does **not** implement new features or verify the live Supabase instance.
 
-The local synthetic baseline and milestone 1b are verified. Migration 005 preserves portion and material IDs on save and requires a separate approved rollout for a hosted project. The proposed PDF intake design is ready for review before synthetic implementation. [Execution queue](docs/CODEX_EXECUTION.md) · [Milestone 1b](docs/STABLE_IDENTITY.md) · [PDF intake design](docs/PDF_INTAKE_DESIGN.md)
+The local synthetic baseline and milestone 1b are verified. Migration 005 preserves portion and material IDs on save and requires a separate approved rollout for a hosted project. The project owner confirmed shared authorized intake drafts, multiple separately reviewed jackets per PDF and server-side upload verification. The revised synthetic PDF intake batch is ready for explicit launch; no provider has been selected. [Execution queue](docs/CODEX_EXECUTION.md) · [Milestone 1b](docs/STABLE_IDENTITY.md) · [PDF intake design](docs/PDF_INTAKE_DESIGN.md)
 
 ## Revised prototype
 
