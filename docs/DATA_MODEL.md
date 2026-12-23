@@ -36,7 +36,7 @@ Existing portion name/scope fields group product/work and rooms. No separate roo
 
 ## Stable identity prerequisite
 
-Migration 004's save_job deletes/recreates portions, cascading to material rows on edit. This was manageable for intake-only but unsafe once review, sundry, order, reservation, schedule or work-order records depend on them. Before dependent features, replace with identity-preserving updates, job-scoped inserts, and explicit removal behavior (retain/archive or reject referenced deletion; agree design). Preserve version check, PT409/HTTP 409, RLS/ACL, old-form semantics, attribution and audit. Use an additive migration, not edits/replay of 001–004. Test existing jobs and linked rows across competing edits/retries. Planned milestone 1b, not implemented.
+Migration 004's save_job deletes/recreates portions, cascading to material rows on edit. This is unsafe once review, sundry, order, reservation, schedule or work-order records depend on them. The [milestone 1b design](STABLE_IDENTITY.md) preserves UUIDs and ownership on edit and rejects deletion of referenced rows, with an additive migration and a populated-upgrade regression. Future records that need to retain a portion or material must use restrictive foreign keys.
 
 ## Invariants
 
