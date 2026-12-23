@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { checkOrigin, dbError, failure, HttpError, json } from '@/lib/server/http';
+import { boundedJson, checkOrigin, dbError, failure, HttpError, json } from '@/lib/server/http';
 import { readUpload } from '@/lib/server/files';
+import { latestExtraction, runExtraction } from '@/lib/server/intake-extraction';
 import { intakeSession, intakeSource, verifyStoredSource } from '@/lib/server/intake';
 
 export const runtime = 'nodejs';
@@ -28,7 +29,8 @@ export async function GET(_request: Request, context: Context) {
       const matches = await db.from('intake_sources').select('id,filename,created_at').eq('sha256', source.sha256)
         .neq('id', source.id).not('verified_at', 'is', null).order('created_at', { ascending: false }).limit(20);
       dbError(matches.error);
-      return json({ source, targets: targets.data, matches: matches.data });
+      const extraction = await latestExtraction(db, source.id);
+      return json({ source, targets: targets.data, matches: matches.data, extraction });
     }
     throw new HttpError(404, 'Page not found.');
   } catch (error) { return failure(error); }
@@ -53,6 +55,12 @@ export async function POST(request: Request, context: Context) {
       // A previous upload can have reached Storage even if its response was lost.
       await db.storage.from('job-pdfs').upload(source.object_key, bytes, { contentType: 'application/pdf', upsert: false });
       return json(await verifyStoredSource(db, source.id), 201);
+    }
+    if (path.length === 2 && path[1] === 'extract') {
+      const parsed = z.strictObject({ operation: z.uuid(), retry: z.boolean() }).safeParse(await boundedJson(request));
+      if (!parsed.success) throw new HttpError(400, 'Invalid extraction request.');
+      const source = await intakeSource(db, sourceId(path[0]));
+      return json(await runExtraction(db, source, parsed.data.operation, parsed.data.retry));
     }
     if (path.length === 2 && path[1] === 'verify') {
       const source = await intakeSource(db, sourceId(path[0]));

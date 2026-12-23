@@ -86,3 +86,39 @@ test('private intake verifies stored synthetic bytes and recovers a shared pendi
     await reviewer.dispose();
   }
 });
+
+test('simulated extraction requires a verified source and supports explicit retry without duplicate candidates', async ({request}) => {
+  await login(request,'editor2');
+  const editorToken = await directToken(request,'editor2');
+  const pending = await request.post(`${provider}/rest/v1/rpc/begin_intake`, {
+    headers:editorToken,
+    data:{p_operation:randomUUID(),p_filename:'not-yet-stored.pdf',p_size:salesFixture.length,p_sha256:digest(salesFixture)},
+  });
+  const extract = (id: string, retry = false, operation = randomUUID()) =>
+    request.post(`/api/intake/${id}/extract`,{headers,data:{operation,retry}});
+  expect((await extract(await pending.json())).status()).toBe(409);
+
+  const upload = await request.post('/api/intake',{
+    headers:{...pdfHeaders('simulated-failure.pdf'),'X-Upload-Operation':randomUUID()}, data:alternateFixture,
+  });
+  expect(upload.status()).toBe(201);
+  const source = await upload.json();
+  const firstOperation = randomUUID();
+  const failed = await (await extract(source.id,false,firstOperation)).json();
+  expect(failed).toMatchObject({status:'failed',failure:'unavailable',result:null});
+  expect((await (await extract(source.id)).json()).id).toBe(failed.id);
+  expect((await (await extract(source.id,true,firstOperation)).json()).id).toBe(failed.id);
+
+  const retryOperation = randomUUID();
+  const repeated = await Promise.all([extract(source.id,true,retryOperation),extract(source.id,true,retryOperation)]);
+  const states = await Promise.all(repeated.map(response => response.json()));
+  expect(states[0].id).not.toBe(failed.id);
+  expect(states[0].id).toBe(states[1].id);
+  const detail = await (await request.get(`/api/intake/${source.id}`)).json();
+  expect(detail.extraction).toMatchObject({
+    id:states[0].id,status:'ready',
+    result:{sourceId:source.id,job:{po_reference:{value:'0300142'},proposal_reference:{value:'0000175'}}},
+  });
+  expect(detail.targets).toHaveLength(1);
+  expect(detail.targets[0].revision).toBe(1);
+});

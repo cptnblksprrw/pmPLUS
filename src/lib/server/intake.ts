@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { canUseIntake, type IntakeSource } from '../intake';
 import { dbError, HttpError, session } from './http';
 
@@ -18,32 +19,49 @@ export async function intakeSession() {
   return auth;
 }
 
-type Database = Awaited<ReturnType<typeof session>>['db'];
+export type IntakeDatabase = Awaited<ReturnType<typeof session>>['db'];
 
-export async function intakeSource(db: Database, id: string): Promise<IntakeSource> {
+export async function intakeSource(db: IntakeDatabase, id: string): Promise<IntakeSource> {
   const { data, error } = await db.from('intake_sources').select('*').eq('id', id).maybeSingle();
   dbError(error);
   if (!data) throw new HttpError(404, 'Intake source not found.');
   return data;
 }
 
-export async function verifyStoredSource(db: Database, id: string) {
+export async function syntheticCall(db: IntakeDatabase, action: string, body?: unknown) {
+  if (!syntheticIntakeEnabled()) throw new HttpError(404, 'Synthetic PDF intake is disabled.');
   const { data } = await db.auth.getSession();
   if (!data.session) throw new HttpError(401, 'Please sign in again.');
-  const response = await fetch(`${provider}/synthetic/verify/${id}`, {
+  return fetch(`${provider}/synthetic/${action}`, {
     method: 'POST',
     headers: {
+      'Content-Type': 'application/json',
       Authorization: `Bearer ${data.session.access_token}`,
       'X-Synthetic-Verifier': process.env.PMPLUS_SYNTHETIC_VERIFIER_TOKEN!,
     },
+    body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
+}
+
+export async function verifyStoredSource(db: IntakeDatabase, id: string) {
+  const response = await syntheticCall(db, `verify/${id}`);
 
   if (response?.ok) return intakeSource(db, id);
   if (response?.status === 403) throw new HttpError(403, 'Your account does not have access to PDF intake.');
   if (response?.status === 409) throw new HttpError(409, 'The upload is pending. Retry with the same PDF or check the stored upload.');
   if (response?.status === 422) throw new HttpError(422, 'The stored PDF failed verification. Use a supported synthetic fixture or continue with manual intake.');
   throw new HttpError(503, 'Verification is temporarily unavailable. The pending upload can be checked again.');
+}
+
+export async function verifiedPdfBytes(db: IntakeDatabase, source: Pick<IntakeSource, 'object_key' | 'byte_size' | 'sha256'>, signal = AbortSignal.timeout(10_000)) {
+  const download = await db.storage.from('job-pdfs').download(source.object_key, {}, { cache: 'no-store', signal });
+  if (download.error || !download.data || download.data.size !== source.byte_size)
+    throw new HttpError(503, 'The verified PDF is temporarily unavailable.');
+  const bytes = Buffer.from(await download.data.arrayBuffer());
+  if (createHash('sha256').update(bytes).digest('hex') !== source.sha256)
+    throw new HttpError(503, 'The stored PDF could not be verified.');
+  return bytes;
 }

@@ -48,10 +48,23 @@ const server = createServer((req,res) => { void serial(async () => {
     if (url.pathname === '/auth/v1/logout') {
       sessions.delete(req.headers.authorization?.replace(/^Bearer /,'') || ''); res.writeHead(204); return res.end();
     }
+    const trusted = identity && process.env.PMPLUS_SYNTHETIC_INTAKE === '1' && process.env.PMPLUS_SYNTHETIC_VERIFIER_TOKEN
+      && req.headers['x-synthetic-verifier'] === process.env.PMPLUS_SYNTHETIC_VERIFIER_TOKEN;
+    if (req.method === 'POST' && (url.pathname === '/synthetic/claim' || url.pathname === '/synthetic/finish')) {
+      if (!trusted) return send(res,403,{});
+      const args = JSON.parse((await body(req)).toString());
+      const claim = url.pathname === '/synthetic/claim';
+      const result = await asUser(db,identity,() => db.query<{value:unknown}>(
+        claim ? 'select public.claim_intake_extraction($1,$2,$3) as value'
+          : 'select public.finish_intake_extraction($1,$2,$3,$4,$5) as value',
+        claim ? [args.source,args.operation,args.retry]
+          : [args.source,args.version,args.attempt,args.result === null ? null : JSON.stringify(args.result),args.failure],
+      ), 'pmplus_intake_extractor');
+      return send(res,200,result.rows[0].value);
+    }
     const verification = /^\/synthetic\/verify\/([a-f0-9-]{36})$/.exec(url.pathname);
     if (verification && req.method === 'POST') {
-      if (!identity || process.env.PMPLUS_SYNTHETIC_INTAKE !== '1' || !process.env.PMPLUS_SYNTHETIC_VERIFIER_TOKEN
-        || req.headers['x-synthetic-verifier'] !== process.env.PMPLUS_SYNTHETIC_VERIFIER_TOKEN) return send(res,403,{});
+      if (!trusted) return send(res,403,{});
       const result = await asUser(db,identity,() => db.query<IntakeSource>('select * from intake_sources where id=$1',[verification[1]]));
       const source = result.rows[0];
       if (!source) return send(res,403,{});
@@ -80,7 +93,7 @@ const server = createServer((req,res) => { void serial(async () => {
     }
     if (url.pathname.startsWith('/rest/v1/') && req.method === 'GET') {
       const table = url.pathname.split('/').pop()!;
-      if (!['staff','jobs','attachments','intake_sources','intake_targets'].includes(table)) return send(res,404,{});
+      if (!['staff','jobs','attachments','intake_sources','intake_targets','intake_attempts'].includes(table)) return send(res,404,{});
       const conditions: string[] = []; const params: unknown[] = [];
       for (const [key,value] of url.searchParams) {
         if (['id','state','job_id','uploaded_by','source_id','sha256'].includes(key) && /^(eq|neq)\./.test(value)) {
@@ -91,7 +104,7 @@ const server = createServer((req,res) => { void serial(async () => {
         if (key === 'verified_at' && value === 'not.is.null') conditions.push('verified_at is not null');
       }
       const result = await asUser(db,identity,async () => {
-        const order = /^(created_at|updated_at)\.(asc|desc)$/.exec(url.searchParams.get('order') || '');
+        const order = /^(created_at|updated_at|started_at)\.(asc|desc)$/.exec(url.searchParams.get('order') || '');
         const limit = /^\d+$/.test(url.searchParams.get('limit') || '') ? ` limit ${Number(url.searchParams.get('limit'))}` : '';
         const where = conditions.length ? ` where ${conditions.join(' and ')}` : '';
         const sorted = order ? ` order by ${order[1]} ${order[2]}` : '';
