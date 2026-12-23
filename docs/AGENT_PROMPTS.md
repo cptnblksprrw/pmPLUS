@@ -1,6 +1,14 @@
 # Starter prompts for AI building agents
 
-Updated 2026-12-23. Use one agreed slice at a time with repository access. The current sequence is in DELIVERY_PLAN.md. Do not treat historical instructions as current scope limitations; AI-assisted extraction and supplier ordering preparation are now planned. No automated final checkout or email sending. Stop and review each result; do not implement later stages automatically.
+Updated 2026-12-23. Use one agreed slice at a time with repository access. The current sequence is in DELIVERY_PLAN.md. Do not treat historical instructions as current scope limitations; AI-assisted extraction and supplier ordering preparation are now planned. No automated final checkout or email sending. By default stop and review each result; do not implement later stages automatically. Only the explicit continuous-mode launch below authorizes routine transitions between named tasks, subject to all existing gates.
+
+## Continuous-mode launch (recommended first batch)
+
+Copy this prompt into Codex with the repository open on a dedicated development branch. Sending it explicitly authorizes the named synthetic/local tasks only; edit the list to narrow it. This is a suggested first batch, not a record of approval. Do not start if the repository has conflicting user changes.
+
+> Work continuously on pmPLUS using AGENTS.md and docs/CODEX_EXECUTION.md. I authorize tasks BASE-01, BASE-02, ID-01, ID-02, and PDF-01 for this run only. Read the current repo and authoritative requirements first; use the matching detailed prompts in this file. Begin at the highest-priority eligible task. Run the documented synthetic checks and record objective evidence, then continue immediately to the next eligible task without waiting for routine confirmation. If hosted/device acceptance is unavailable, record it as open and continue independent local work; do not claim it passed. Stop on any critical test failure that cannot be safely resolved, material design or access decision, exhausted approved tasks, or execution limit. Commit completed work locally on the dedicated branch in small coherent commits; never merge/push/deploy or apply hosted migrations without separate authorization. PDF-01 is design only: stop before building PDF-02 or using a live provider. No real customer data, purchase, email send, or external integration. Update the queue and checkpoint after each task so another session can resume from repository files alone. Finish with completed tasks, exact checks/results, commit references, blockers and the next proposed batch.
+
+For recurring/resumed runs, use the same prompt with the remaining explicitly approved IDs. Do not restart completed tasks unless relevant changes invalidate their evidence. Do not schedule multiple writers against the same branch. See [CODEX_EXECUTION.md](CODEX_EXECUTION.md) for stop conditions, task definitions and handoff format.
 
 ## Current first task — recover baseline and close 1a
 

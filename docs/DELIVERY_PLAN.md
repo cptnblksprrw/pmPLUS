@@ -1,6 +1,6 @@
 # Delivery plan — procurement-first
 
-Updated 2026-12-23. This replaces the original post-intake milestone numbering; milestones 1/1a are preserved. Prioritize intake-to-procurement before full installation management. Stages below are separately reviewable, not authorization to implement all at once. Use synthetic data and test providers until external access and real-data safeguards are authorized.
+Updated 2026-12-23. This replaces the original post-intake milestone numbering; milestones 1/1a are preserved. Prioritize intake-to-procurement before full installation management. Stages below are separately reviewable, not authorization to implement all at once. For an explicitly approved continuous Codex batch, [CODEX_EXECUTION.md](CODEX_EXECUTION.md) breaks these stages into resumable tasks; its execution rules preserve stage dependencies and approval gates. A local synthetic implementation result is not hosted/device acceptance or operational approval. Use synthetic data and test providers until external access and real-data safeguards are authorized.
 
 | Stage | Status | Deliverable |
 | --- | --- | --- |
