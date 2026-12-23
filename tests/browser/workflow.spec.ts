@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import type { Job } from '../../src/lib/model';
 
 const pdf = readFileSync('tests/fixtures/synthetic-intake.pdf');
 async function login(page: Page, name: string) {
@@ -94,7 +95,7 @@ test('manual multi-portion intake, private PDF, attributed note and reopening as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // Two loaded versions: only the first may commit.
   const jobId = url.split('/').pop();
-  const beforeLegacy = await (await page.request.get(`/api/jobs/${jobId}`)).json();
+  const beforeLegacy: Job = await (await page.request.get(`/api/jobs/${jobId}`)).json();
   const {proposal_reference: omittedPn, design_associate: omittedDa, ...legacyData} = beforeLegacy;
   expect(omittedPn).toBe('000042-SYNTH-PN'); expect(omittedDa).toBe('Synthetic Riley');
   const legacySave = await page.request.post('/api/jobs',{data:{id:jobId,version:beforeLegacy.version,data:legacyData},headers:{Origin:'http://localhost:3100'}});
@@ -117,9 +118,11 @@ test('manual multi-portion intake, private PDF, attributed note and reopening as
   await page.getByLabel('Design associate / salesperson',{exact:true}).fill('');
   await page.getByRole('button',{name:'Save job jacket',exact:true}).click();
   await expect(page.getByRole('button',{name:'Edit intake',exact:true})).toBeVisible();
-  const cleared = await (await page.request.get(`/api/jobs/${jobId}`)).json();
+  const cleared: Job = await (await page.request.get(`/api/jobs/${jobId}`)).json();
   expect(cleared.proposal_reference).toBeNull(); expect(cleared.design_associate).toBeNull();
   expect(cleared.po_reference).toBe('030000-SYNTH-PO');
+  expect(cleared.portions.map(portion => [portion.id, ...portion.materials.map(material => material.id)]))
+    .toEqual(beforeLegacy.portions.map(portion => [portion.id, ...portion.materials.map(material => material.id)]));
   await expect(page.getByRole('region',{name:'Intake follow-up'})).toContainText('PN / proposal reference');
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();

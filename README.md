@@ -6,7 +6,7 @@ A shared workspace for a flooring business, carrying Salesforce sales handoffs t
 
 Milestones 1 and 1a (manual job jacket and intake refinement) are implemented and were locally verified with synthetic data in October. The user confirmed migrations 001–004 and successful hosted editor, reviewer and PDF-restricted-reader checks, including the corrected stale-edit check. The user also confirmed retained-job availability after app restart. Actual-device checks, current connection/retest after the pause and real-data operational gates remain. A separate free Render HTTPS synthetic preview is configured but not deployed; no service or URL has been confirmed. The December planning update does **not** implement new features or verify the live Supabase instance.
 
-**Next:** recover and verify the existing application using prompt 2b, then address the stable portion/material identity prerequisite (1b). The first new functional slice is automatic, human-reviewed PDF extraction.
+The local synthetic baseline and milestone 1b are verified. Migration 005 preserves portion and material IDs on save and requires a separate approved rollout for a hosted project. The first new functional slice is automatic, human-reviewed PDF extraction. [Execution queue](docs/CODEX_EXECUTION.md) · [Milestone 1b](docs/STABLE_IDENTITY.md)
 
 ## Revised prototype
 

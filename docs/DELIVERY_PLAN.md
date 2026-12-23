@@ -4,10 +4,10 @@ Updated 2026-12-23. This replaces the original post-intake milestone numbering; 
 
 | Stage | Status | Deliverable |
 | --- | --- | --- |
-| 0 | Architecture approved for existing slice; recovery required after pause | Verify current connection and application, review business requirements and existing ADR. |
+| 0 | Architecture approved; local baseline verified, hosted recheck open | Verify current connection and application, review business requirements and existing ADR. |
 | 1 | Implemented | Manual shared job jacket, private PDF, staff access and notes. |
 | 1a | Implemented; acceptance open | PN/DA, reference search, grouping/unknown guidance; close actual-device checks. |
-| 1b | Planned prerequisite | Stable portion/material identity and incremental engineering cleanup. |
+| 1b | Implemented and verified locally | Stable portion/material identity. |
 | 2 | Planned | Automatic reviewed PDF extraction. |
 | 3 | Planned | Verified product/SKU and supplier database. |
 | 4 | Planned | Customizable sundry review. |

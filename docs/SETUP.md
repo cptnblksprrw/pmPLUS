@@ -1,6 +1,6 @@
-# Milestone 1 / 1a setup and review
+# Job jacket setup and review
 
-> **Scope update (2026-12-23):** These instructions cover the implemented manual milestone 1/1a and existing synthetic preview only. Reviewed PDF extraction and supplier order preparation are planned in [DELIVERY_PLAN.md](DELIVERY_PLAN.md), not part of current runtime setup. No new provider keys, migrations or paid deployment are required to run the existing application.
+> **Scope update (2026-12-23):** These instructions cover the manual job jacket, the stable identity migration and the existing synthetic preview configuration. Reviewed PDF extraction and supplier order preparation are planned in [DELIVERY_PLAN.md](DELIVERY_PLAN.md). No new provider keys or paid deployment are required for the manual slice.
 
 Use synthetic jobs and PDFs only. This implementation stops at manual job jackets; it does not implement ordering, stock, scheduling, work orders, or AI.
 
@@ -12,12 +12,13 @@ Run `npm run check:connection`. This is read-only and prints only statuses, not 
 
 ## Inspect and apply the migration
 
-For a fresh project, apply these four migrations in filename order. The user has confirmed 001–004, hosted role checks, and retained-job availability after app restart; do not replay migrations there. Continue the actual-device checks. The instructions below document the upgrade and setup for other projects.
+For a fresh project, apply migrations 001–005 in filename order. The user has confirmed 001–004 on the existing synthetic project, as well as hosted role checks and retained-job availability after app restart. Skip the already applied migrations there. Migration 005 was verified locally only. Any hosted application of 005 is a separate operator-approved rollout.
 
 1. [202610260001_job_jacket.sql](../supabase/migrations/202610260001_job_jacket.sql) adds staff capabilities, jobs, portions, material requirements, append-only notes, attachment metadata, and audit events; server-checked RPCs for changes; and a private `job-pdfs` bucket with read/insert policies.
 2. [202610260002_explicit_client_grants.sql](../supabase/migrations/202610260002_explicit_client_grants.sql) removes all default anonymous/authenticated table privileges (including TRUNCATE/TRIGGER/REFERENCES) and grants only the intended authenticated reads. This is necessary because managed-project default grants can be broad. It does not alter staff records or delete data. If 001 is already applied, run only 002 next.
 3. [202610270003_intake_references.sql](../supabase/migrations/202610270003_intake_references.sql) adds nullable PN and design-associate text columns and replaces `save_job` while preserving its authorization, transaction, version conflict, and audit behavior. Existing PJ/PO values and related records remain intact. Older payloads omit the new keys without erasing saved values; explicit null/blank clears them. No backfill is performed. Apply the entire file (including its transaction) before starting/deploying the milestone 1a app. If it errors, do not continue with the new app; inspect the error and any still-open SQL transaction first.
 4. [202610270004_explicit_job_conflict.sql](../supabase/migrations/202610270004_explicit_job_conflict.sql) retains that function's data/permission semantics but changes the deterministic stale-version exception from retryable SQLSTATE `40001` to `PT409`. This prevents PostgREST retries and returns an immediate conflict. Apply this whole file after 003; do not modify/replay the already applied 003. A corresponding CLI history repair, only after verifying an SQL-Editor-applied migration, is `supabase migration repair 202610270004 --status applied`.
+5. [202612230005_stable_jacket_identity.sql](../supabase/migrations/202612230005_stable_jacket_identity.sql) updates retained portions and materials in place, preserves the full-jacket API and rejects removal of referenced rows. For an approved upgrade from 004, apply only 005 before relying on stable identities. Retain 005 if rolling back the application. Verify a synthetic edit/reopen after rollout and compare the portion and material IDs before and after the edit. See [milestone 1b](STABLE_IDENTITY.md).
 
 None of the migrations has Salesforce calls, AI services, rates, inventory, calendar, or work-order tables. None creates an Auth account or enables a staff member. Keep the existing staff login; this upgrade needs no new account or runtime credential.
 
