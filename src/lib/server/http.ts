@@ -23,6 +23,7 @@ export function failure(error: unknown) {
 export function dbError(error: { code?: string } | null) {
   if (!error) return;
   if (error.code === 'PT409' || error.code === '40001') throw new HttpError(409, 'Another person saved this job. Your unsaved entry is still here. Reload the latest job and review before saving again.');
+  if (error.code === 'PT422') throw new HttpError(422, 'A linked portion or material must stay in the jacket. Your changes are unsaved. Reload the job to restore the removed item.');
   if (error.code === '42501') throw new HttpError(403, 'Your account does not have access.');
   if (error.code === 'P0002') throw new HttpError(404, 'Job not found.');
   if (['22023','23514','22007','22008','22P02','23505','23503'].includes(error.code || '')) throw new HttpError(400, 'Some fields are invalid. Check quantities, units, dates, and required labels.');

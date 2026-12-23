@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { jacketSchema, unknownFields } from '../src/lib/model';
 import { safeFilename, validatePdf } from '../src/lib/server/files';
+import { dbError } from '../src/lib/server/http';
 import { jacket } from './support/database';
 test('unknown data stays unknown; units, date validity and duplicate IDs are checked', () => {
   const input = jacket(); const valid = jacketSchema.parse(input);
@@ -12,6 +13,13 @@ test('unknown data stays unknown; units, date validity and duplicate IDs are che
   const invalid = structuredClone(input); invalid.portions[0].materials[0].unit = '';
   assert.equal(jacketSchema.safeParse(invalid).success,false);
   assert.equal(jacketSchema.safeParse({...input,portions:[input.portions[0],input.portions[0]]}).success,false);
+  const [first, second] = input.portions;
+  assert.equal(jacketSchema.safeParse({ ...input, portions: [first, { ...second, id: first.id.toUpperCase() }] }).success, false);
+});
+
+test('linked jacket row removal has a distinct response from a stale edit', () => {
+  assert.throws(() => dbError({ code: 'PT422' }), { status: 422, message: /linked portion or material/ });
+  assert.throws(() => dbError({ code: 'PT409' }), { status: 409, message: /Another person saved this job/ });
 });
 
 test('optional intake fields preserve omission versus clearing, and dates stay separate from intake follow-up', () => {

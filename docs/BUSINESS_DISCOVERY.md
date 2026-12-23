@@ -6,6 +6,8 @@ Prepared 2026-12-23. This is a question list, not established operating procedur
 
 - [ ] Walk through real job from sale to order. What must be confirmed and by whom before order? Boss reports deposit, approval and final measures happen before ordering; what evidence/exceptions exist and what simple clearance signal should pmPLUS record?
 - [ ] What information is missing/incorrect on Salesforce PDFs? What is manually added to jacket/order sheet? Which fields are mandatory vs unknown? What happens on product selection changes?
+- [x] Project owner confirmed: multiple jackets per Salesforce PDF, shared unfinished drafts for any authorized employee, server verification before extraction. [PDF intake design](PDF_INTAKE_DESIGN.md)
+- [ ] Collect redacted/synthetic examples of one PDF split into distinct jobs; how are product rows, quantities and shared scope allocated? Confirm the eventual real staff capability matrix and retention/cleanup policy.
 - [ ] How do staff identify exact product/SKU, supplier, variation and unit? Where do they look up absent SKUs? Who verifies and corrects catalogue data? Any suppliers with reusable product lists (later import)?
 - [ ] Which sundries are typical/required for each flooring type/method (carpet underpad, loose lay glue, patch, subfloor)? What exceptions, compatibility, coverage, package size and quantity calculation rules apply? Who reviews/dismisses additions?
 - [ ] What suppliers are used, how does each place orders (portal, order-desk email, other), required reference/format/delivery details and approval steps? What are the most common ordering errors? What should manual checkout/send review verify?

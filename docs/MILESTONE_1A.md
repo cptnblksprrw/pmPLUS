@@ -60,6 +60,8 @@ During an app rollback, retain additive columns and the updated RPC; an older fo
 
 ## Remaining gaps
 
+The December Cloud rerun passed typecheck, all six SQL/validation tests, the production build, and both unchanged browser workflows using installed Chromium. The default Chrome channel was unavailable in Cloud. See [BASE-01 and BASE-02](CODEX_EXECUTION.md#open-questions-and-checkpoints) for commands and evidence. No local application fix was needed. The fresh run used the loopback synthetic provider and did not repeat hosted or actual-device checks.
+
 Hosted role and retained-job/app-restart checks passed as reported by the user. Actual mobile device and auth refresh/expiry review remain pending. The user prefers a hosted HTTPS URL because the devices are not currently on the home PC network. A separate free Render preview configuration and DEVICE_PREVIEW.md are prepared; no Render service/URL or connection is confirmed. Browser automation was unavailable, so hosted checks were operator-run with credentials private. Local evidence remains distinct from operator reports.
 
 Final staff/PDF access, retention, auth invitations/reset flow, controlled uploads or scanning, independent database/PDF backups, recovery drill and deployment ownership remain the existing real-data gates. Source PDFs may contain costs/margins, so attachment permissions must be agreed before broader access. QBO, Produced on Date, payment processes, and later scheduling/rate decisions remain outside this slice; no answer to them is required for the nullable intake refinement.

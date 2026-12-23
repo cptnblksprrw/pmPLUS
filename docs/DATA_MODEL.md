@@ -1,13 +1,14 @@
 # Conceptual data model
 
-Updated 2026-12-23. This describes planned relationships and invariants, not an approved new database schema. Existing migrations 001–004 and source code remain authoritative for implemented features. Add only what the current milestone needs.
+Updated 2026-12-23. This describes planned relationships and invariants, not an approved new database schema. Existing migrations 001–005 and source code remain authoritative for implemented features (005 verified locally; hosted rollout separately approved). Add only what the current milestone needs.
 
 | Entity | Purpose and relationships |
 | --- | --- |
 | Staff | Named identity, active state and server-enforced capabilities (implemented preliminary baseline). |
 | Job | Customer/site, external PJ/PO, nullable PN/design associate, scope, attachments and notes (implemented). Proposed dates and order-readiness signal distinct from submission. |
 | Job portion | Product/distinct work-scope grouping, rooms, dependencies, proposed date, supply-only flag; belongs to job (implemented). |
-| Source document / extraction attempt | Private PDF attachment, extraction status, candidate fields/lines, source page/field and uncertainty, review outcome, actor/time and source version. Retry-safe; reviewed values preserved. |
+| Intake source / extraction attempt | Immutable private original PDF, server-verified key/size/digest, source version, extraction status and bounded candidate facts/rows with uncertainty and page provenance. Retry-safe; no extraction before verification. |
+| Jacket intake target / publication link | One source can feed several independently reviewed targets. Shared authorized draft access, target UUID, revision, selected/corrected/excluded values, actor/time, conflict handling. Explicit target-to-job publication is unique and idempotent; each published job links to the verified original, with distinct job/portion/material IDs. Preserve legacy manual attachments and their object-key uniqueness. |
 | Product | Stable identity, manufacturer/collection/description, variant/colour, flooring type and installation method when known. |
 | Supplier / supplier product | Supplier identity, method, verified contact/portal; product-supplier mapping with SKU, variant/unit, package coverage when verified, source, verification state and time. Candidate identifiers are explicitly unverified. |
 | Material requirement | Existing portion material line (product/supplier/variation/quantity/unit text). Evolve to link verified catalogue identity, preserve original data and extracted/manual/sundry origin. Required is distinct from purchased/received. |
@@ -36,7 +37,7 @@ Existing portion name/scope fields group product/work and rooms. No separate roo
 
 ## Stable identity prerequisite
 
-Migration 004's save_job deletes/recreates portions, cascading to material rows on edit. This was manageable for intake-only but unsafe once review, sundry, order, reservation, schedule or work-order records depend on them. Before dependent features, replace with identity-preserving updates, job-scoped inserts, and explicit removal behavior (retain/archive or reject referenced deletion; agree design). Preserve version check, PT409/HTTP 409, RLS/ACL, old-form semantics, attribution and audit. Use an additive migration, not edits/replay of 001–004. Test existing jobs and linked rows across competing edits/retries. Planned milestone 1b, not implemented.
+Migration 004's save_job deletes/recreates portions, cascading to material rows on edit. This is unsafe once review, sundry, order, reservation, schedule or work-order records depend on them. The [milestone 1b design](STABLE_IDENTITY.md) preserves UUIDs and ownership on edit and rejects deletion of referenced rows, with an additive migration and a populated-upgrade regression. Future records that need to retain a portion or material must use restrictive foreign keys.
 
 ## Invariants
 

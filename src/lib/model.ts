@@ -20,7 +20,7 @@ export const jacketSchema = z.object({
   // Older forms omit these keys. Only an explicit null/blank clears a saved value.
   proposal_reference: unknown(160).optional(), design_associate: unknown(300).optional(),
 }).superRefine((v, ctx) => {
-  const ids = v.portions.flatMap(p => [p.id, ...p.materials.map(m => m.id)]);
+  const ids = v.portions.flatMap(p => [p.id, ...p.materials.map(m => m.id)]).map(id => id.toLowerCase());
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Portions and materials need distinct IDs.' });
 });
 export const saveSchema = z.object({ id: z.uuid().nullable(), version: z.number().int().positive().nullable(), data: jacketSchema });

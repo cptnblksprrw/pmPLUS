@@ -4,11 +4,11 @@ Updated 2026-12-23. This replaces the original post-intake milestone numbering; 
 
 | Stage | Status | Deliverable |
 | --- | --- | --- |
-| 0 | Architecture approved for existing slice; recovery required after pause | Verify current connection and application, review business requirements and existing ADR. |
+| 0 | Architecture approved; local baseline verified, hosted recheck open | Verify current connection and application, review business requirements and existing ADR. |
 | 1 | Implemented | Manual shared job jacket, private PDF, staff access and notes. |
 | 1a | Implemented; acceptance open | PN/DA, reference search, grouping/unknown guidance; close actual-device checks. |
-| 1b | Planned prerequisite | Stable portion/material identity and incremental engineering cleanup. |
-| 2 | Planned | Automatic reviewed PDF extraction. |
+| 1b | Implemented and verified locally | Stable portion/material identity. |
+| 2 | Owner decisions confirmed, revised synthetic batch ready for explicit launch | Shared, verified PDF intake with multiple independently reviewed jackets. |
 | 3 | Planned | Verified product/SKU and supplier database. |
 | 4 | Planned | Customizable sundry review. |
 | 5 | Planned | Stock allocation and structured supplier orders. |
@@ -29,7 +29,7 @@ Replace delete/reinsert portion/material save with identity-preserving changes; 
 
 ## 2 — Automatic PDF intake and reviewed jacket
 
-Keep manual PDF upload and manual entry fallback; design limited extraction contract, provider/privacy/cost and failure handling before connecting an AI service. Extract supported customer/job/portion/product/dates/quantity/unit fields into reviewable draft, source references and unknowns. Preserve originals, validate structured data, flag uncertain/duplicate/mixed labour/material rows and prevent retries from duplicating or overwriting reviewed data. Exit: representative synthetic/redacted approved fixtures including multiple flooring portions, missing SKU/date and ambiguous items yield corrected, persisted jacket; manual fallback works if extraction fails. No automatic order or file ingestion. Real PDFs remain out of Git.
+Keep manual PDF upload and manual entry fallback. Use the revised [PDF intake design](PDF_INTAKE_DESIGN.md) with confirmed shared draft access, multiple jackets per source and server-side storage verification. The synthetic batch PDF-02A/B/C/02 requires explicit launch; real provider access is not approved. Extract supported customer/job/portion/product/dates/quantity/unit fields into a reviewable draft with source references and unknowns. Preserve originals, validate structured data, flag uncertain/duplicate/mixed labour/material rows and prevent retries from duplicating or overwriting reviewed data. Exit: representative synthetic/redacted approved fixtures including multiple flooring portions, missing SKU/date and ambiguous items yield corrected, persisted jackets. Staff can continue manually if extraction fails. Demonstrate two authorized employees resuming the same draft with stale-edit protection, two independently published jackets from one verified PDF, same-target retry without duplicate jobs, correct source linkage and permissions, and rejections of direct forged verification. External provider access requires separate approval.
 
 ## 3 — Products and suppliers
 
