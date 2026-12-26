@@ -23,7 +23,9 @@ test('PDF-02A upgrades a populated jacket and shares pending intake only with au
       await db.query('select finish_attachment($1,true)',[legacy.rows[0].id]);
     });
 
-    await db.exec(await readFile('supabase/migrations/202612230006_pdf_intake_sources.sql','utf8'));
+    for (const migration of [
+      '202612230006_pdf_intake_sources.sql', '202612230007_pdf_intake_extraction.sql', '202612230008_pdf_intake_review.sql',
+    ]) await db.exec(await readFile(`supabase/migrations/${migration}`,'utf8'));
     const operation = randomUUID();
     const begin = (id: string, name = 'synthetic.pdf') => asUser(db,id,() => db.query<{id:string}>(
       'select begin_intake($1,$2,$3,$4) as id', [operation,name,salesFixture.length,hash]));

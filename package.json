@@ -12,7 +12,8 @@
     "test:browser": "playwright test",
     "seed:synthetic": "node --env-file=.env.local scripts/seed-synthetic.mjs",
     "check:connection": "node --env-file=.env.local scripts/check-connection.mjs",
-    "verify:hosted": "node --env-file=.env.local scripts/verify-hosted.mjs"
+    "verify:hosted": "node --env-file=.env.local scripts/verify-hosted.mjs",
+    "demo:intake": "node --import tsx scripts/demo-intake.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

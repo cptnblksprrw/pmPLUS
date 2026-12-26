@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { digest, salesFixture, alternateFixture, syntheticDocument } from '../support/intake-fixtures';
 import type { IntakeSource } from '../../src/lib/intake';
 
@@ -252,6 +253,15 @@ test('two editors review distinct jackets from one source and publish without du
       expect(download.status()).toBe(200);
       expect(await download.body()).toEqual(salesFixture);
     }
+    const manualEdit = await other.request.post('/api/jobs',{headers,data:{
+      id:job1.id, version:job1.version, data:{...job1,title:`${job1.title} reviewed again`},
+    }});
+    expect(manualEdit.status()).toBe(200);
+    const reopened = await (await other.request.get(`/api/jobs/${job1.id}`)).json();
+    const jacketIds = (job: typeof job1) => job.portions.map((part: {id:string,materials:{id:string}[]}) =>
+      [part.id, ...part.materials.map(line => line.id)]);
+    expect(jacketIds(reopened)).toEqual(jacketIds(job1));
+    expect(reopened.attachments[0].id).toBe(job1.attachments[0].id);
     expect((await reviewer.request.get(targetPath(firstTarget))).status()).toBe(403);
     const noPdf = await directToken(reviewer.request,'noPdf');
     expect((await reviewer.request.get(directPdf,{headers:noPdf})).status()).toBe(404);
@@ -259,4 +269,51 @@ test('two editors review distinct jackets from one source and publish without du
     await secondContext.close();
     await restrictedContext.close();
   }
+});
+
+test('failed extraction can publish a manual jacket with a verified PDF, and rejected PDFs cannot', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await login(page.request,'editor');
+  const upload = (bytes: Buffer) => page.request.post('/api/intake',{
+    headers:{...pdfHeaders('rejected-test.pdf'),'X-Upload-Operation':randomUUID()},data:bytes,
+  });
+  expect((await upload(readFileSync('tests/fixtures/synthetic-encrypted-intake.pdf'))).status()).toBe(422);
+  expect((await upload(Buffer.alloc(20 * 1024 * 1024 + 1))).status()).toBe(413);
+  expect((await upload(Buffer.from('%PDF-1.4\nmalformed fixture\n%%EOF\n'))).status()).toBe(422);
+
+  await page.goto('/intake');
+  await page.getByLabel('Upload a synthetic PDF').setInputFiles({
+    name:'fallback.pdf',mimeType:'application/pdf',buffer:alternateFixture,
+  });
+  await page.getByRole('button',{name:'Upload and verify',exact:true}).click();
+  await page.getByRole('button',{name:'Extract simulated candidates'}).click();
+  await expect(page.getByText(/simulated extractor is temporarily unavailable/)).toBeVisible();
+  await page.getByLabel('Job name (required)').fill('Synthetic manual fallback');
+  await page.getByLabel('Portion name (required)').fill('Manual carpet');
+  await page.getByRole('combobox',{name:'Work type',exact:true}).selectOption('install');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await expect(page.getByText('Draft saved for shared review.')).toBeVisible();
+  await page.getByLabel('I reviewed this draft and confirm that each linked jacket shares the entire PDF with authorized PDF readers.').check();
+  await page.getByRole('button',{name:'Approve this revision'}).click();
+  await expect(page.getByText('This revision has been reviewed.')).toBeVisible();
+  await page.getByRole('button',{name:'Publish jacket',exact:true}).click();
+  const jobLink = page.getByRole('link',{name:'Open published jacket'});
+  await expect(jobLink).toBeVisible();
+  await jobLink.click();
+  await expect(page.getByRole('heading',{name:'Synthetic manual fallback',exact:true})).toBeVisible();
+  const link = await page.getByRole('link',{name:'Download PDF',exact:true}).getAttribute('href');
+  const pdf = await page.request.get(link!);
+  expect(pdf.status()).toBe(200);
+  expect(await pdf.body()).toEqual(alternateFixture);
+  const id = page.url().split('/').pop();
+  const before = await (await page.request.get(`/api/jobs/${id}`)).json();
+  expect(before.portions[0].name).toBe('Manual carpet');
+  const saved = await page.request.post('/api/jobs',{headers,data:{
+    id, version:before.version, data:{...before,title:'Synthetic manual fallback edited'},
+  }});
+  expect(saved.status()).toBe(200);
+  const after = await (await page.request.get(`/api/jobs/${id}`)).json();
+  expect(after.portions[0].id).toBe(before.portions[0].id);
+  expect(after.attachments[0].id).toBe(before.attachments[0].id);
 });
