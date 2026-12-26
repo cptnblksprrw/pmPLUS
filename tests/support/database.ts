@@ -45,7 +45,7 @@ export async function database(path?: string, throughMigration?: string) {
   }
   return db;
 }
-export async function asUser<T>(db: PGlite, id: string | null, work: () => Promise<T>, role?: 'pmplus_intake_verifier' | 'pmplus_intake_extractor') {
+export async function asUser<T>(db: PGlite, id: string | null, work: () => Promise<T>, role?: 'pmplus_intake_verifier' | 'pmplus_intake_extractor' | 'pmplus_intake_reviewer') {
   await db.exec(`set role ${role ?? (id ? 'authenticated' : 'anon')}`);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || '']);
   try { return await work(); } finally { await db.exec('reset role'); }

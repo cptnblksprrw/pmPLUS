@@ -122,3 +122,141 @@ test('simulated extraction requires a verified source and supports explicit retr
   expect(detail.targets).toHaveLength(1);
   expect(detail.targets[0].revision).toBe(1);
 });
+
+test('two editors review distinct jackets from one source and publish without duplicate jobs', async ({page, browser}) => {
+  test.setTimeout(150_000);
+  await login(page.request,'editor');
+  await page.goto('/intake');
+  await expect(page.getByRole('heading',{name:'PDF intake',exact:true})).toBeVisible();
+  await page.getByLabel('Upload a synthetic PDF').setInputFiles({name:'synthetic-juniper.pdf',mimeType:'application/pdf',buffer:salesFixture});
+  await page.getByRole('button',{name:'Upload and verify',exact:true}).click();
+  await expect(page.getByText('Original verified. The first draft is ready.')).toBeVisible();
+  await page.getByRole('button',{name:'Extract simulated candidates'}).click();
+  await expect(page.getByRole('heading',{name:'Simulated candidates'})).toBeVisible();
+  await page.getByRole('button',{name:'Use PJ / PO reference',exact:true}).click();
+  await page.getByRole('button',{name:'Use PN / proposal reference',exact:true}).click();
+  await page.getByRole('button',{name:'Use 2 Fictional Way',exact:true}).click();
+  await page.getByRole('button',{name:'Use Bedroom carpet',exact:true}).click();
+  await page.getByRole('button',{name:'Use Bathroom LVT',exact:true}).click();
+  await page.getByLabel('Add material candidates to').selectOption({label:'Bedroom carpet'});
+  await page.getByRole('article',{name:'Bedroom carpet',exact:true}).getByRole('button',{name:'Add material row'}).click();
+  await page.getByLabel('Add material candidates to').selectOption({label:'Bathroom LVT'});
+  await page.getByRole('article',{name:'Bathroom LVT',exact:true}).getByRole('button',{name:'Add material row'}).click();
+  await page.getByRole('article',{name:'Carpet installation labour'}).getByRole('button',{name:'Retain in job scope'}).click();
+  expect(await page.getByLabel('Required quantity',{exact:true}).count()).toBe(2);
+  const uniqueTitle = `Juniper whole house ${Date.now()}`;
+  await page.getByLabel('Job name (required)').fill(uniqueTitle);
+  const workTypes = page.getByRole('combobox',{name:'Work type',exact:true});
+  await expect(workTypes).toHaveCount(2);
+  for (const select of await workTypes.all()) await select.selectOption('install');
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await expect(page.getByText('Draft saved for shared review.')).toBeVisible();
+
+  const sharedUrl = page.url();
+  const ids = new URL(sharedUrl).searchParams;
+  const source = ids.get('source')!;
+  const firstTarget = ids.get('target')!;
+  const targetPath = (id: string) => `/api/intake/${source}/targets/${id}`;
+  const secondContext = await browser.newContext({viewport:{width:800,height:1100}});
+  const restrictedContext = await browser.newContext({viewport:{width:390,height:844}});
+  try {
+    const other = await secondContext.newPage();
+    await login(other.request,'editor2');
+    await other.goto(sharedUrl);
+    await expect(other.getByLabel('Job name (required)')).toHaveValue(uniqueTitle);
+    await other.getByLabel('Required quantity',{exact:true}).first().fill('120.5');
+    await other.getByRole('button',{name:'Save draft',exact:true}).click();
+    await expect(other.getByText('Draft saved for shared review.')).toBeVisible();
+    await expect(other.getByText(/Last edited by Synthetic editor2/)).toBeVisible();
+    await page.getByLabel('Job name (required)').fill('Unsaved stale title');
+    await page.getByRole('button',{name:'Save draft',exact:true}).click();
+    await expect(page.getByRole('alert').filter({hasText:'Your unsaved edits'})).toContainText('Your unsaved edits are still here');
+    await expect(page.getByLabel('Job name (required)')).toHaveValue('Unsaved stale title');
+
+    const privatePdf = await other.getByRole('link',{name:'Download verified original'}).getAttribute('href');
+    expect((await other.request.get(privatePdf!)).status()).toBe(200);
+    const reviewer = await restrictedContext.newPage();
+    await login(reviewer.request,'reviewer');
+    expect((await reviewer.request.get(privatePdf!)).status()).toBe(403);
+    const acknowledge = (p: typeof page) => p.getByLabel('I reviewed this draft and confirm that each linked jacket shares the entire PDF with authorized PDF readers.');
+    await acknowledge(other).check();
+    await other.getByRole('button',{name:'Approve this revision'}).click();
+    await expect(other.getByText('This revision has been reviewed.')).toBeVisible();
+    const approved = await (await other.request.get(targetPath(firstTarget))).json();
+    expect(approved.draft.data.portions[0].materials[0].quantity).toBe('120.5');
+    expect(approved.dispositions.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({id:'r1',fields:expect.objectContaining({quantity:expect.objectContaining({decision:'corrected'})})}),
+      expect.objectContaining({id:'r3',decision:'scope'}), expect.objectContaining({id:'r4',decision:'excluded'}),
+    ]));
+    await other.getByRole('button',{name:'Publish jacket',exact:true}).click();
+    await expect(other.getByRole('link',{name:'Open published jacket'})).toBeVisible();
+    const firstJobPath = (await other.getByRole('link',{name:'Open published jacket'}).getAttribute('href'))!;
+    expect((await (await other.request.post(`${targetPath(firstTarget)}/publish`,{headers,data:{revision:approved.revision}})).json()).id)
+      .toBe(firstJobPath.split('/').pop());
+    await expect(other.getByRole('heading',{name:'Published review'})).toBeVisible();
+
+    await other.getByLabel('I intend to create a separate jacket linked to this entire PDF.').check();
+    await other.getByRole('button',{name:'Add another jacket from this PDF'}).click();
+    await expect(other.getByLabel('Job name (required)')).toHaveValue('');
+    expect(await other.getByLabel('Required quantity',{exact:true}).count()).toBe(0);
+    await other.getByRole('button',{name:'Use Bedroom carpet',exact:true}).click();
+    await other.getByRole('article',{name:'Bedroom carpet',exact:true}).getByRole('button',{name:'Add material row'}).click();
+    await other.getByRole('button',{name:'Use PJ / PO reference',exact:true}).click();
+    await other.getByLabel('Job name (required)').fill('Juniper separate supply jacket');
+    await other.getByRole('combobox',{name:'Work type',exact:true}).selectOption('supply');
+    await other.getByLabel('Required quantity',{exact:true}).fill('19.75');
+    await other.getByRole('button',{name:'Save draft',exact:true}).click();
+    await expect(other.getByRole('heading',{name:'Possible duplicate work'})).toBeVisible();
+    await expect(other.getByText(/Overlapping source material rows r1/)).toBeVisible();
+    await acknowledge(other).check();
+    const approve = other.getByRole('button',{name:'Approve this revision'});
+    await expect(approve).toBeDisabled();
+    await other.getByLabel('I checked these duplicates and intend to continue.').check();
+    await expect(approve).toBeDisabled();
+    await other.getByLabel('Explain the intentional overlap').fill('19.75 sq ft is a separate supply-only allocation from row R1.');
+    await approve.click();
+    await expect(other.getByText('This revision has been reviewed.')).toBeVisible();
+    const secondTarget = new URL(other.url()).searchParams.get('target')!;
+    const secondApproved = await (await other.request.get(targetPath(secondTarget))).json();
+    const publish = () => other.request.post(`${targetPath(secondTarget)}/publish`,{headers,data:{revision:secondApproved.revision}});
+    const replies = await Promise.all([publish(),publish()]);
+    expect(replies.map(reply => reply.status())).toEqual([200,200]);
+    const secondJob = (await replies[0].json()).id;
+    expect(secondJob).toBe((await replies[1].json()).id);
+    expect(secondJob).not.toBe(firstJobPath.split('/').pop());
+
+    await other.reload();
+    await expect(other.getByRole('link',{name:'Open published jacket'})).toHaveAttribute('href',`/jobs/${secondJob}`);
+    for (const width of [1280,800,390]) {
+      await other.setViewportSize({width,height:1000});
+      expect(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    const job1 = await (await other.request.get(`/api${firstJobPath}`)).json();
+    const job2 = await (await other.request.get(`/api/jobs/${secondJob}`)).json();
+    expect(job1.portions).toHaveLength(2);
+    expect(job2.portions).toHaveLength(1);
+    expect(job2.portions[0].id).not.toBe(job1.portions[0].id);
+    expect(job2.portions[0].materials[0].id).not.toBe(job1.portions[0].materials[0].id);
+    expect(job2.attachments[0].id).not.toBe(job1.attachments[0].id);
+    expect(job1.proposal_reference).toBe('0000175');
+    expect(job1.po_reference).toBe('0300142');
+    expect(job1.site_address).toBe('2 Fictional Way');
+    const readerToken = await directToken(reviewer.request,'reviewer');
+    const directPdf = `${provider}/storage/v1/object/authenticated/job-pdfs/intake/${source}.pdf`;
+    expect((await reviewer.request.get(directPdf,{headers:readerToken})).status()).toBe(200);
+    expect((await reviewer.request.get(directPdf)).status()).toBe(404);
+    for (const job of [job1,job2]) {
+      const visible = await (await reviewer.request.get(`/api/jobs/${job.id}`)).json();
+      expect(visible.attachments[0].intake_review).toBeUndefined();
+      const download = await reviewer.request.get(`/api/attachments/${job.attachments[0].id}`);
+      expect(download.status()).toBe(200);
+      expect(await download.body()).toEqual(salesFixture);
+    }
+    expect((await reviewer.request.get(targetPath(firstTarget))).status()).toBe(403);
+    const noPdf = await directToken(reviewer.request,'noPdf');
+    expect((await reviewer.request.get(directPdf,{headers:noPdf})).status()).toBe(404);
+  } finally {
+    await secondContext.close();
+    await restrictedContext.close();
+  }
+});

@@ -34,3 +34,10 @@ export async function readUpload(request: Request) {
   const hash = validatePdf(bytes, filename, request.headers.get('content-type') || '');
   return { bytes, filename: safeFilename(filename), hash };
 }
+
+export function pdfResponse(bytes: Buffer, filename: string) {
+  return new Response(new Uint8Array(bytes), { headers: {
+    'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${safeFilename(filename)}"`,
+    'Content-Length': String(bytes.length), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+  } });
+}

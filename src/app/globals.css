@@ -79,3 +79,23 @@ summary { font-weight:600; cursor:pointer; }
 footer { text-align:center; color:var(--muted); font-size:11px; padding:22px; border-top:1px solid var(--line); }
 @media(max-width:1000px) { .workspace { grid-template-columns:220px minmax(0,1fr); gap:22px; } .panel { padding:22px; } .topbar { padding:18px 24px; } main { padding:24px; } }
 @media(max-width:700px) { .topbar { align-items:flex-start; padding:18px; gap:12px; } .identity { justify-content:flex-end; gap:5px 12px; max-width:210px; } .identity .trial { font-size:10px; } main { padding:22px 14px 40px; } .workspace { display:block; } .sidebar { position:static; border-bottom:1px solid var(--line); padding-bottom:20px; margin-bottom:26px; } .job-list { max-height:220px; overflow-y:auto; } .sidebar .subtle { display:none; } .form-grid, .facts, .unknown-panel ul { grid-template-columns:1fr; } .panel { padding:20px; } .jacket-heading { flex-wrap:wrap; gap:8px; } .attachment { flex-direction:column; align-items:flex-start; } .section-heading { flex-wrap:wrap; } .login { padding:24px; margin:16px auto; } }
+
+select { font:inherit; color:var(--ink); background:#fff; border:1px solid #bac8c0; border-radius:6px; min-height:44px; width:100%; padding:8px 10px; }
+.intake-workspace .panel { overflow-wrap:anywhere; }
+.intake-workspace .actions { align-items:flex-start; }
+.intake-workspace .grow { flex:1 1 240px; }
+.intake-upload { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px; align-items:end; }
+.intake-upload .field { margin:0; }
+.intake-upload small { grid-column:1/-1; }
+.intake-warning { background:#faf1df; color:#684713; border:1px solid #ead6b0; border-radius:8px; padding:14px 18px; margin:18px 0; }
+.intake-warning h3 { margin-top:0; }
+.intake-warning ul { padding-left:20px; }
+.intake-warning li + li { margin-top:8px; }
+.intake-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:12px; }
+.intake-card { min-width:0; background:#f7f8f4; border:1px solid #e3e7df; border-radius:8px; padding:14px; }
+.intake-card h3 { margin:0 0 8px; }
+.candidate-panel summary { margin:14px 0; }
+.candidate-panel .evidence { display:block; }
+.candidate-panel .fact button { display:block; margin-top:6px; }
+.intake-workspace .success { margin-top:16px; }
+@media(max-width:700px) { .intake-upload { grid-template-columns:minmax(0,1fr); } }
