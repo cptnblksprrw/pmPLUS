@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { supabase, configured } from '@/lib/server/supabase';
 import { boundedJson, checkOrigin, dbError, failure, HttpError, json, session } from '@/lib/server/http';
-import { MAX_PDF, safeFilename, validatePdf } from '@/lib/server/files';
+import { readUpload, pdfResponse } from '@/lib/server/files';
+import { syntheticIntakeEnabled, verifiedPdfBytes } from '@/lib/server/intake';
 import { saveSchema, type Attachment } from '@/lib/model';
 
 export const runtime = 'nodejs';
@@ -13,7 +14,7 @@ const uuid = (id: string) => { if (!z.uuid().safeParse(id).success) throw new Ht
 export async function GET(request: Request, context: Context) {
   try {
     const { path } = await context.params;
-    if (path.join('/') === 'health') return json({ configured: configured() });
+    if (path.join('/') === 'health') return json({ configured: configured(), syntheticIntake: syntheticIntakeEnabled() });
     const { db, staff } = await session();
     if (path.join('/') === 'session') return json(staff);
     if (path.join('/') === 'jobs') {
@@ -29,6 +30,10 @@ export async function GET(request: Request, context: Context) {
       if (staff.attachment_read) {
         const result = await db.from('attachments').select('id,job_id,filename,state,byte_size,uploader_name,created_at').eq('job_id', id).order('created_at');
         dbError(result.error); attachments = result.data || [];
+        const linked = await db.rpc('intake_job_pdfs', { p_job: id });
+        // Legacy installations can keep serving jobs before the additive intake migration.
+        if (linked.error?.code !== 'PGRST202') dbError(linked.error);
+        if (linked.data) attachments.push(...linked.data as Attachment[]);
       }
       // Cast numeric to text in the query so large decimal quantities never round in JS.
       data.portions.sort((a: {position: number}, b: {position: number}) => a.position - b.position);
@@ -41,18 +46,15 @@ export async function GET(request: Request, context: Context) {
     }
     if (path.length === 2 && path[0] === 'attachments') {
       if (!staff.attachment_read) throw new HttpError(403, 'Your account cannot download attachments.');
-      const { data: file, error } = await db.from('attachments').select('*').eq('id', uuid(path[1])).eq('state', 'ready').single();
-      if (!file) throw new HttpError(404, 'Attachment is not available.');
+      const id = uuid(path[1]);
+      const { data: file, error } = await db.from('attachments').select('*').eq('id', id).eq('state', 'ready').maybeSingle();
       dbError(error);
-      const { data, error: downloadError } = await db.storage.from('job-pdfs').download(file.object_key);
-      if (downloadError || !data) throw new HttpError(503, 'The PDF is temporarily unavailable. Please retry.');
-      const bytes = Buffer.from(await data.arrayBuffer());
-      if (bytes.length !== file.byte_size || createHash('sha256').update(bytes).digest('hex') !== file.sha256)
-        throw new HttpError(503, 'The stored PDF could not be verified. Contact the project owner.');
-      return new Response(bytes, { headers: {
-        'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${safeFilename(file.filename)}"`,
-        'Content-Length': String(bytes.length), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
-      } });
+      if (file) return pdfResponse(await verifiedPdfBytes(db, file), file.filename);
+      const linked = await db.rpc('intake_link_pdf', { p_link: id });
+      if (linked.error?.code === 'PGRST202') throw new HttpError(404, 'Attachment is not available.');
+      dbError(linked.error);
+      if (!linked.data) throw new HttpError(404, 'Attachment is not available.');
+      return pdfResponse(await verifiedPdfBytes(db, linked.data), linked.data.filename);
     }
     throw new HttpError(404, 'Page not found.');
   } catch (error) { return failure(error); }
@@ -98,21 +100,7 @@ export async function POST(request: Request, context: Context) {
       const id = uuid(path[1]);
       const { data: job } = await db.from('jobs').select('id').eq('id', id).single();
       if (!job) throw new HttpError(404, 'Job not found.');
-      const reader = request.body?.getReader();
-      if (!reader) throw new HttpError(400, 'Choose a PDF.');
-      const chunks: Uint8Array[] = []; let size = 0;
-      while (true) {
-        const { value, done } = await reader.read(); if (done) break;
-        size += value.length;
-        if (size > MAX_PDF) { await reader.cancel(); throw new HttpError(413, 'Choose a PDF up to 20 MiB.'); }
-        chunks.push(value);
-      }
-      const bytes = Buffer.concat(chunks);
-      let filename: string;
-      try { filename = decodeURIComponent(request.headers.get('x-filename') || 'source.pdf'); }
-      catch { throw new HttpError(400, 'Invalid filename.'); }
-      const hash = validatePdf(bytes, filename, request.headers.get('content-type') || '');
-      filename = safeFilename(filename);
+      const { bytes, filename, hash } = await readUpload(request);
       const begun = await db.rpc('begin_attachment', { p_job_id: id, p_filename: filename, p_size: bytes.length, p_sha256: hash });
       dbError(begun.error);
       const attachmentId = begun.data as string;

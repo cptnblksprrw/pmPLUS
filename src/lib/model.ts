@@ -29,7 +29,7 @@ export type Portion = Jacket['portions'][number];
 export type Material = Portion['materials'][number];
 export type Staff = { id: string; display_name: string; active: boolean; job_read: boolean; job_edit: boolean; attachment_read: boolean; attachment_upload: boolean; note_add: boolean };
 export type Note = { id: string; body: string; author_name: string; created_at: string };
-export type Attachment = { id: string; job_id: string; filename: string; state: 'pending' | 'ready' | 'failed'; byte_size: number; uploader_name: string; created_at: string };
+export type Attachment = { id: string; job_id: string; filename: string; state: 'pending' | 'ready' | 'failed'; byte_size: number; uploader_name: string; created_at: string; intake_review?: { source_id: string; target_id: string } };
 export type Job = Jacket & { id: string; version: number; updated_at: string; notes: Note[]; attachments: Attachment[] };
 export const newMaterial = (): Material => ({ id: crypto.randomUUID(), product: null, supplier: null, variation: null, quantity: null, unit: null });
 export const newPortion = (): Portion => ({ id: crypto.randomUUID(), name: '', flooring_type: null, scope: null, dependencies: null, proposed_date: null, supply_only: false, materials: [newMaterial()] });

@@ -1,6 +1,6 @@
 # Reviewed Salesforce PDF intake
 
-Proposed 2026-12-23 for task PDF-01; revised following the project owner's confirmed decisions on shared drafts, multiple jobs per PDF and server-side verification. [Decisions](DECISIONS.md), [workflows](WORKFLOWS.md) and [stage 2](DELIVERY_PLAN.md#2--automatic-pdf-intake-and-reviewed-jacket) define the product scope. The three business decisions are confirmed in DECISIONS.md. The following technical design is the proposed synthetic implementation baseline; explicitly launch the PDF-02A/B/C/02 batch to authorize it. Any external provider requires a separate approval under PDF-03.
+Proposed 2026-12-23 for task PDF-01; revised following the project owner's confirmed decisions on shared drafts, multiple jobs per PDF and server-side verification. [Decisions](DECISIONS.md), [workflows](WORKFLOWS.md) and [stage 2](DELIVERY_PLAN.md#2--automatic-pdf-intake-and-reviewed-jacket) define the product scope. The three business decisions are confirmed in DECISIONS.md. The project owner approved this bounded synthetic baseline for PDF-02A/B/C/02. The [demo walkthrough](PDF_INTAKE_DEMO.md) describes the implemented loopback flow and its verification scope. Any external provider requires a separate approval under PDF-03.
 
 ## Upload and review
 

@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 
 export const ids = {
   editor: '11111111-1111-4111-8111-111111111111',
+  editor2: '55555555-5555-4555-8555-555555555555',
   reviewer: '22222222-2222-4222-8222-222222222222',
   noPdf: '33333333-3333-4333-8333-333333333333',
   disabled: '44444444-4444-4444-8444-444444444444',
@@ -37,15 +38,15 @@ export async function database(path?: string, throughMigration?: string) {
     await db.exec(await readFile(`supabase/migrations/${name}`, 'utf8'));
     await db.query('insert into test_support.migrations values($1)',[name]);
   }
-  if (fresh) for (const [name, id] of Object.entries(ids)) {
-    await db.query('insert into auth.users(id) values($1)', [id]);
+  for (const [name, id] of Object.entries(ids)) {
+    await db.query('insert into auth.users(id) values($1) on conflict do nothing', [id]);
     await db.query(`insert into staff(id,display_name,active,job_read,job_edit,attachment_read,attachment_upload,note_add)
-      values($1,$2,$3,true,$4,$5,$4,true)`, [id, `Synthetic ${name}`, name !== 'disabled', name === 'editor', name !== 'noPdf']);
+      values($1,$2,$3,true,$4,$5,$4,true) on conflict do nothing`, [id, `Synthetic ${name}`, name !== 'disabled', name === 'editor' || name === 'editor2', name !== 'noPdf']);
   }
   return db;
 }
-export async function asUser<T>(db: PGlite, id: string | null, work: () => Promise<T>) {
-  await db.exec(`set role ${id ? 'authenticated' : 'anon'}`);
+export async function asUser<T>(db: PGlite, id: string | null, work: () => Promise<T>, role?: 'pmplus_intake_verifier' | 'pmplus_intake_extractor' | 'pmplus_intake_reviewer') {
+  await db.exec(`set role ${role ?? (id ? 'authenticated' : 'anon')}`);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || '']);
   try { return await work(); } finally { await db.exec('reset role'); }
 }
